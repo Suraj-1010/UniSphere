@@ -1,0 +1,5 @@
+# Copy this file to android/key.properties (git-ignored) before Play Store release signing:
+storePassword=CHANGE_ME_STORE_PASSWORD
+keyPassword=CHANGE_ME_KEY_PASSWORD
+keyAlias=unisphere-upload
+storeFile=../upload-keystore.jks

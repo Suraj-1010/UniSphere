@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- UniSphere Indigo Rounded Container -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M24,8 L72,8 A16,16 0 0,1 88,24 L88,72 A16,16 0 0,1 72,88 L24,88 A16,16 0 0,1 8,72 L8,24 A16,16 0 0,1 24,8 Z" />
+    <!-- Academic Cap / Orbit Emblem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,26 L74,38 L48,50 L22,38 Z M32,46.5 L48,54 L64,46.5 L64,59 C64,64.5 56.8,69 48,69 C39.2,69 32,64.5 32,59 Z" />
+</vector>
