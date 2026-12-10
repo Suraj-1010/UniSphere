@@ -13,6 +13,8 @@ import 'package:unisphere/shared/models/module_shortcut.dart';
 class QuickAccessGrid extends StatelessWidget {
   const QuickAccessGrid({super.key});
 
+  static const double compactTileThreshold = 190;
+
   static const List<ModuleShortcut> _shortcuts = <ModuleShortcut>[
     ModuleShortcut(
       title: 'Student Wallet',
@@ -60,13 +62,6 @@ class QuickAccessGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ScreenSizeClass sizeClass = ResponsiveLayout.sizeClassOf(context);
-    final int crossAxisCount = switch (sizeClass) {
-      ScreenSizeClass.compact => 2,
-      ScreenSizeClass.medium => 3,
-      ScreenSizeClass.expanded => 6,
-    };
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -75,19 +70,41 @@ class QuickAccessGrid extends StatelessWidget {
           subtitle: 'Jump straight into UniSphere student tools',
         ),
         const SizedBox(height: AppSpacing.sm),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _shortcuts.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            mainAxisExtent: 88,
-          ),
-          itemBuilder: (BuildContext context, int index) {
-            final ModuleShortcut shortcut = _shortcuts[index];
-            return _ShortcutTile(shortcut: shortcut);
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double availableWidth = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : ResponsiveLayout.screenWidthOf(context);
+            final int crossAxisCount =
+                ResponsiveLayout.quickAccessColumnsForWidth(availableWidth);
+            final double spacing = availableWidth < 400
+                ? AppSpacing.xs
+                : AppSpacing.sm;
+            final double tileWidth = ResponsiveLayout.tileWidthForGrid(
+              availableWidth: availableWidth,
+              columns: crossAxisCount,
+              spacing: spacing,
+            );
+            final bool isCompactTile = tileWidth < compactTileThreshold;
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _shortcuts.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                mainAxisExtent: isCompactTile ? 78 : 88,
+              ),
+              itemBuilder: (BuildContext context, int index) {
+                final ModuleShortcut shortcut = _shortcuts[index];
+                return _ShortcutTile(
+                  shortcut: shortcut,
+                  isCompact: isCompactTile,
+                );
+              },
+            );
           },
         ),
       ],
@@ -96,25 +113,31 @@ class QuickAccessGrid extends StatelessWidget {
 }
 
 class _ShortcutTile extends StatelessWidget {
-  const _ShortcutTile({required this.shortcut});
+  const _ShortcutTile({
+    required this.shortcut,
+    required this.isCompact,
+  });
 
   final ModuleShortcut shortcut;
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final double iconBoxSize = isCompact ? 34 : 42;
+    final double iconSize = isCompact ? 18 : 22;
 
     return UniSphereCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm + 2,
-        vertical: AppSpacing.sm,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : AppSpacing.sm + 2,
+        vertical: isCompact ? AppSpacing.xs : AppSpacing.sm,
       ),
       onTap: () => context.push(shortcut.route),
       child: Row(
         children: <Widget>[
           Container(
-            width: 42,
-            height: 42,
+            width: iconBoxSize,
+            height: iconBoxSize,
             decoration: BoxDecoration(
               color: shortcut.accentColor.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -122,10 +145,10 @@ class _ShortcutTile extends StatelessWidget {
             child: Icon(
               shortcut.icon,
               color: shortcut.accentColor,
-              size: 22,
+              size: iconSize,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
+          SizedBox(width: isCompact ? AppSpacing.xs : AppSpacing.sm),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -135,14 +158,20 @@ class _ShortcutTile extends StatelessWidget {
                   shortcut.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontSize: isCompact ? 12.5 : 14,
+                    height: 1.2,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   shortcut.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall,
+                  style: textTheme.bodySmall?.copyWith(
+                    fontSize: isCompact ? 11 : 12,
+                    height: 1.2,
+                  ),
                 ),
               ],
             ),
