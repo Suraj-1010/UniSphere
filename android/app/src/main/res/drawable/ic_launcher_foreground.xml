@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled into central 66dp safe zone (radius 33dp around 54,54) -->
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.76"
+        android:scaleY="0.76"
+        android:translateX="4"
+        android:translateY="4">
+
+        <!-- Inner academic sphere core + meridian ring -->
+        <path
+            android:fillColor="#2438BDF8"
+            android:pathData="M27,58 A23,23 0 1,0 73,58 A23,23 0 1,0 27,58 Z"
+            android:strokeColor="#4738BDF8"
+            android:strokeWidth="1.4" />
+
+        <!-- Back half of tilted planetary orbit ring -->
+        <path
+            android:pathData="M18.48,72.03 A34.5,12.8 -24 0,1 81.52,43.97"
+            android:strokeColor="#7A38BDF8"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.0" />
+
+        <!-- Subtle drop shadow behind stylized 'U' monolith -->
+        <path
+            android:fillColor="#47040816"
+            android:pathData="M33.5,45.5 Q33.5,42.7 36.3,42.7 L39.7,42.7 Q42.5,42.7 42.5,45.5 L42.5,63.7 A7.5,7.5 0 0,0 57.5,63.7 L57.5,45.5 Q57.5,42.7 60.3,42.7 L63.7,42.7 Q66.5,42.7 66.5,45.5 L66.5,63.7 A16.5,16.5 0 0,1 33.5,63.7 Z" />
+
+        <!-- Stylized 'U' academic monolith -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M33.5,43.3 Q33.5,40.5 36.3,40.5 L39.7,40.5 Q42.5,40.5 42.5,43.3 L42.5,61.5 A7.5,7.5 0 0,0 57.5,61.5 L57.5,43.3 Q57.5,40.5 60.3,40.5 L63.7,40.5 Q66.5,40.5 66.5,43.3 L66.5,61.5 A16.5,16.5 0 0,1 33.5,61.5 Z" />
+
+        <!-- Mortarboard skullcap band -->
+        <path
+            android:fillColor="#FFBAE6FD"
+            android:pathData="M41.5,32.2 L41.5,35.8 Q50.0,38.2 58.5,35.8 L58.5,32.2 L50.0,35.4 Z" />
+
+        <!-- Graduation mortarboard diamond crest -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50.0,19.5 L68.5,26.8 L50.0,34.1 L31.5,26.8 Z" />
+
+        <!-- Mortarboard tassel cord & bead -->
+        <path
+            android:pathData="M50.0,26.8 L65.2,26.8 L65.2,34.4"
+            android:strokeColor="#FF22D3EE"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.0" />
+        <path
+            android:fillColor="#FF22D3EE"
+            android:pathData="M63.2,34.8 A2.0,2.0 0 1,0 67.2,34.8 A2.0,2.0 0 1,0 63.2,34.8 Z" />
+
+        <!-- Front orbit outer glow + bright cyan-white sweep -->
+        <path
+            android:pathData="M81.52,43.97 A34.5,12.8 -24 0,1 18.48,72.03"
+            android:strokeColor="#5706B6D4"
+            android:strokeLineCap="round"
+            android:strokeWidth="6.2" />
+        <path
+            android:pathData="M81.52,43.97 A34.5,12.8 -24 0,1 18.48,72.03"
+            android:strokeColor="#FFE0F2FE"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.4" />
+
+        <!-- Glowing connected knowledge nodes (right apex, left apex, front mid) -->
+        <!-- Right apex node (81.74, 44.57) -->
+        <path
+            android:fillColor="#5222D3EE"
+            android:pathData="M75.34,44.57 A6.4,6.4 0 1,0 88.14,44.57 A6.4,6.4 0 1,0 75.34,44.57 Z" />
+        <path
+            android:fillColor="#FF22D3EE"
+            android:pathData="M77.84,44.57 A3.9,3.9 0 1,0 85.64,44.57 A3.9,3.9 0 1,0 77.84,44.57 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M79.54,44.57 A2.2,2.2 0 1,0 83.94,44.57 A2.2,2.2 0 1,0 79.54,44.57 Z" />
+
+        <!-- Left apex node (18.78, 72.59) -->
+        <path
+            android:fillColor="#5238BDF8"
+            android:pathData="M12.98,72.59 A5.8,5.8 0 1,0 24.58,72.59 A5.8,5.8 0 1,0 12.98,72.59 Z" />
+        <path
+            android:fillColor="#FF38BDF8"
+            android:pathData="M15.28,72.59 A3.5,3.5 0 1,0 22.28,72.59 A3.5,3.5 0 1,0 15.28,72.59 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M16.78,72.59 A2.0,2.0 0 1,0 20.78,72.59 A2.0,2.0 0 1,0 16.78,72.59 Z" />
+
+        <!-- Front mid knowledge node (66.81, 63.47) -->
+        <path
+            android:fillColor="#5222D3EE"
+            android:pathData="M61.81,63.47 A5.0,5.0 0 1,0 71.81,63.47 A5.0,5.0 0 1,0 61.81,63.47 Z" />
+        <path
+            android:fillColor="#FF22D3EE"
+            android:pathData="M63.91,63.47 A2.9,2.9 0 1,0 69.71,63.47 A2.9,2.9 0 1,0 63.91,63.47 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M65.21,63.47 A1.6,1.6 0 1,0 68.41,63.47 A1.6,1.6 0 1,0 65.21,63.47 Z" />
+    </group>
+</vector>

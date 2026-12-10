@@ -1,15 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="96dp"
     android:height="96dp"
-    android:viewportWidth="96"
-    android:viewportHeight="96">
-    <!-- UniSphere Indigo Rounded Container -->
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- UniSphere Rounded Squircle Emblem Container -->
+    <path android:pathData="M26,4 L74,4 A22,22 0 0,1 96,26 L96,74 A22,22 0 0,1 74,96 L26,96 A22,22 0 0,1 4,74 L4,26 A22,22 0 0,1 26,4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="4"
+                android:startY="4"
+                android:endX="96"
+                android:endY="96"
+                android:type="linear">
+                <item
+                    android:color="#FF0A1128"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF1D4ED8"
+                    android:offset="0.52" />
+                <item
+                    android:color="#FF4338CA"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle inner highlight border -->
     <path
-        android:fillColor="#4F46E5"
-        android:pathData="M24,8 L72,8 A16,16 0 0,1 88,24 L88,72 A16,16 0 0,1 72,88 L24,88 A16,16 0 0,1 8,72 L8,24 A16,16 0 0,1 24,8 Z" />
-    <!-- Academic Cap / Orbit Emblem -->
+        android:pathData="M26,4.8 L74,4.8 A21.2,21.2 0 0,1 95.2,26 L95.2,74 A21.2,21.2 0 0,1 74,95.2 L26,95.2 A21.2,21.2 0 0,1 4.8,74 L4.8,26 A21.2,21.2 0 0,1 26,4.8 Z"
+        android:strokeColor="#4738BDF8"
+        android:strokeWidth="1.5" />
+
+    <!-- Academic sphere core -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M48,26 L74,38 L48,50 L22,38 Z M32,46.5 L48,54 L64,46.5 L64,59 C64,64.5 56.8,69 48,69 C39.2,69 32,64.5 32,59 Z" />
+        android:fillColor="#2438BDF8"
+        android:pathData="M27,58 A23,23 0 1,0 73,58 A23,23 0 1,0 27,58 Z"
+        android:strokeColor="#4738BDF8"
+        android:strokeWidth="1.4" />
+
+    <!-- Back orbit ring -->
+    <path
+        android:pathData="M18.48,72.03 A34.5,12.8 -24 0,1 81.52,43.97"
+        android:strokeColor="#7A38BDF8"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+
+    <!-- Stylized 'U' monolith -->
+    <path
+        android:fillColor="#47040816"
+        android:pathData="M33.5,45.5 Q33.5,42.7 36.3,42.7 L39.7,42.7 Q42.5,42.7 42.5,45.5 L42.5,63.7 A7.5,7.5 0 0,0 57.5,63.7 L57.5,45.5 Q57.5,42.7 60.3,42.7 L63.7,42.7 Q66.5,42.7 66.5,45.5 L66.5,63.7 A16.5,16.5 0 0,1 33.5,63.7 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33.5,43.3 Q33.5,40.5 36.3,40.5 L39.7,40.5 Q42.5,40.5 42.5,43.3 L42.5,61.5 A7.5,7.5 0 0,0 57.5,61.5 L57.5,43.3 Q57.5,40.5 60.3,40.5 L63.7,40.5 Q66.5,40.5 66.5,43.3 L66.5,61.5 A16.5,16.5 0 0,1 33.5,61.5 Z" />
+
+    <!-- Mortarboard crest & tassel -->
+    <path
+        android:fillColor="#FFBAE6FD"
+        android:pathData="M41.5,32.2 L41.5,35.8 Q50.0,38.2 58.5,35.8 L58.5,32.2 L50.0,35.4 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50.0,19.5 L68.5,26.8 L50.0,34.1 L31.5,26.8 Z" />
+    <path
+        android:pathData="M50.0,26.8 L65.2,26.8 L65.2,34.4"
+        android:strokeColor="#FF22D3EE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.0" />
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M63.2,34.8 A2.0,2.0 0 1,0 67.2,34.8 A2.0,2.0 0 1,0 63.2,34.8 Z" />
+
+    <!-- Front orbit ring -->
+    <path
+        android:pathData="M81.52,43.97 A34.5,12.8 -24 0,1 18.48,72.03"
+        android:strokeColor="#5706B6D4"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.8" />
+    <path
+        android:pathData="M81.52,43.97 A34.5,12.8 -24 0,1 18.48,72.03"
+        android:strokeColor="#FFE0F2FE"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+
+    <!-- Connected knowledge nodes -->
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M78.04,44.57 A3.7,3.7 0 1,0 85.44,44.57 A3.7,3.7 0 1,0 78.04,44.57 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M79.64,44.57 A2.1,2.1 0 1,0 83.84,44.57 A2.1,2.1 0 1,0 79.64,44.57 Z" />
+    <path
+        android:fillColor="#FF38BDF8"
+        android:pathData="M15.48,72.59 A3.3,3.3 0 1,0 22.08,72.59 A3.3,3.3 0 1,0 15.48,72.59 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.88,72.59 A1.9,1.9 0 1,0 20.68,72.59 A1.9,1.9 0 1,0 16.88,72.59 Z" />
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M64.01,63.47 A2.8,2.8 0 1,0 69.61,63.47 A2.8,2.8 0 1,0 64.01,63.47 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M65.21,63.47 A1.6,1.6 0 1,0 68.41,63.47 A1.6,1.6 0 1,0 65.21,63.47 Z" />
 </vector>
