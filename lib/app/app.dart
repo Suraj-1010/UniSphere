@@ -7,7 +7,8 @@ import 'package:unisphere/app/theme/app_theme.dart';
 import 'package:unisphere/app/theme/theme_controller.dart';
 import 'package:unisphere/core/constants/app_constants.dart';
 
-/// Root Material 3 widget binding GoRouter navigation and reactive theming.
+/// Root Material 3 widget binding GoRouter navigation, reactive theming,
+/// and viewport-responsive typography & icon scaling.
 class UniSphereApp extends ConsumerWidget {
   const UniSphereApp({super.key});
 
@@ -23,6 +24,29 @@ class UniSphereApp extends ConsumerWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (BuildContext context, Widget? child) {
+        final MediaQueryData mediaQuery = MediaQuery.of(context);
+        final double viewportWidth = MediaQuery.sizeOf(context).width;
+        final ThemeData adaptedTheme = AppTheme.adaptForWidth(
+          Theme.of(context),
+          viewportWidth,
+        );
+        final double maxScaleFactor = viewportWidth < 380
+            ? 1.15
+            : (viewportWidth < 600 ? 1.25 : 1.4);
+        final TextScaler clampedTextScaler = mediaQuery.textScaler.clamp(
+          minScaleFactor: 0.85,
+          maxScaleFactor: maxScaleFactor,
+        );
+
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: clampedTextScaler),
+          child: Theme(
+            data: adaptedTheme,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
     );
   }
 }

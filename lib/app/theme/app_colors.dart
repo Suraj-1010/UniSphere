@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Brand palette for UniSphere: deep blue, royal indigo, and vibrant violet
-/// paired with accessible neutral surfaces for Light and Dark modes.
+/// Brand palette for UniSphere: crisp blue and royal indigo accents paired
+/// with accessible light surfaces and true neutral obsidian/charcoal dark tones.
 abstract final class AppColors {
-  // Brand Core
+  // Brand Core (Light Mode)
   static const Color primaryBlue = Color(0xFF2563EB);
   static const Color primaryIndigo = Color(0xFF4F46E5);
   static const Color accentPurple = Color(0xFF7C3AED);
 
-  // Dark Mode Brand Adjustments (higher luminance for WCAG AA contrast)
-  static const Color primaryIndigoDark = Color(0xFF818CF8);
+  // Dark Mode Brand Adjustments (clean sky/slate accents without purple cast)
+  static const Color primaryIndigoDark = Color(0xFF5B8DEF);
   static const Color primaryBlueDark = Color(0xFF60A5FA);
-  static const Color accentPurpleDark = Color(0xFFA78BFA);
+  static const Color accentPurpleDark = Color(0xFF7AA2F7);
 
   // Light Mode Neutrals
   static const Color lightBackground = Color(0xFFF6F8FC);
@@ -21,13 +21,13 @@ abstract final class AppColors {
   static const Color lightTextPrimary = Color(0xFF0F172A);
   static const Color lightTextSecondary = Color(0xFF475569);
 
-  // Dark Mode Neutrals
-  static const Color darkBackground = Color(0xFF0B1120);
-  static const Color darkSurface = Color(0xFF131C31);
-  static const Color darkSurfaceVariant = Color(0xFF1B2742);
-  static const Color darkBorder = Color(0xFF24324F);
-  static const Color darkTextPrimary = Color(0xFFF8FAFC);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
+  // True Neutral Dark Mode Surfaces (obsidian & charcoal, zero purple cast)
+  static const Color darkBackground = Color(0xFF0A0A0C);
+  static const Color darkSurface = Color(0xFF131417);
+  static const Color darkSurfaceVariant = Color(0xFF1C1E24);
+  static const Color darkBorder = Color(0xFF282B33);
+  static const Color darkTextPrimary = Color(0xFFF4F5F7);
+  static const Color darkTextSecondary = Color(0xFFA0A6B2);
 
   // Semantic Accents
   static const Color success = Color(0xFF10B981);
@@ -43,6 +43,16 @@ abstract final class AppColors {
       primaryBlue,
       primaryIndigo,
       accentPurple,
+    ],
+  );
+
+  static const LinearGradient darkHeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: <Color>[
+      Color(0xFF14161B),
+      Color(0xFF1B1F27),
+      Color(0xFF121419),
     ],
   );
 }
