@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:unisphere/app/theme/app_colors.dart';
 import 'package:unisphere/app/theme/app_spacing.dart';
 import 'package:unisphere/core/constants/app_routes.dart';
@@ -14,10 +13,11 @@ import 'package:unisphere/features/profile/domain/entities/student_profile.dart'
 import 'package:unisphere/features/profile/presentation/providers/profile_providers.dart';
 import 'package:unisphere/features/profile/presentation/providers/user_preferences_provider.dart';
 import 'package:unisphere/features/profile/presentation/widgets/student_avatar.dart';
+import 'package:unisphere/shared/models/social_models.dart';
 import 'package:unisphere/shared/widgets/status_badge.dart';
 
 /// Primary Profile bottom-navigation tab displaying either the authenticated
-/// student's live profile or sign-in / registration entry points.
+/// campus member's live profile or sign-in / registration entry points.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -63,7 +63,10 @@ class ProfileScreen extends ConsumerWidget {
               ),
               children: <Widget>[
                 if (authUser == null)
-                  _UnauthenticatedProfileCard(textTheme: textTheme)
+                  _UnauthenticatedProfileCard(
+                    textTheme: textTheme,
+                    prefs: prefs,
+                  )
                 else
                   _AuthenticatedProfileCard(
                     authUser: authUser,
@@ -77,6 +80,14 @@ class ProfileScreen extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: <Widget>[
+                      _ProfileMenuTile(
+                        icon: Icons.forum_outlined,
+                        title: 'Student & Teacher Chat',
+                        subtitle:
+                            'Direct campus messaging as ${prefs.campusRole.label}',
+                        onTap: () => context.push(AppRoutes.messages),
+                      ),
+                      const Divider(),
                       _ProfileMenuTile(
                         icon: Icons.account_balance_wallet_outlined,
                         title: 'Student Wallet',
@@ -158,9 +169,13 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _UnauthenticatedProfileCard extends StatelessWidget {
-  const _UnauthenticatedProfileCard({required this.textTheme});
+  const _UnauthenticatedProfileCard({
+    required this.textTheme,
+    required this.prefs,
+  });
 
   final TextTheme textTheme;
+  final UserPreferencesState prefs;
 
   @override
   Widget build(BuildContext context) {
@@ -174,16 +189,34 @@ class _UnauthenticatedProfileCard extends StatelessWidget {
             radius: 38,
             backgroundColor: scheme.primaryContainer,
             child: Icon(
-              Icons.person_outline_rounded,
+              prefs.campusRole.isTeacher
+                  ? Icons.co_present_outlined
+                  : Icons.person_outline_rounded,
               size: 38,
               color: scheme.primary,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          const StatusBadge(
-            label: 'Signed Out • Local Workspace',
-            color: AppColors.primaryIndigo,
-            icon: Icons.account_circle_outlined,
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xxs,
+            alignment: WrapAlignment.center,
+            children: <Widget>[
+              const StatusBadge(
+                label: 'Signed Out • Local Workspace',
+                color: AppColors.primaryIndigo,
+                icon: Icons.account_circle_outlined,
+              ),
+              StatusBadge(
+                label: prefs.campusRole.label,
+                color: prefs.campusRole.isTeacher
+                    ? AppColors.success
+                    : AppColors.primaryIndigo,
+                icon: prefs.campusRole.isTeacher
+                    ? Icons.co_present_outlined
+                    : Icons.school_outlined,
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -236,12 +269,14 @@ class _AuthenticatedProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final CampusRole role = profile?.role ?? CampusRole.student;
     final String displayName =
         (profile?.fullName.trim().isNotEmpty ?? false)
             ? profile!.fullName
             : (authUser.fullNameMetadata ?? authUser.email);
     final String initials = profile?.initials ??
         (displayName.isNotEmpty ? displayName[0].toUpperCase() : 'S');
+    final String? studentId = role.isStudent ? profile?.studentIdNumber : null;
 
     return UniSphereCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -254,16 +289,32 @@ class _AuthenticatedProfileCard extends StatelessWidget {
             onEditTap: () => context.push(AppRoutes.profileEdit),
           ),
           const SizedBox(height: AppSpacing.md),
-          StatusBadge(
-            label: authUser.isEmailVerified
-                ? 'Verified Student Account'
-                : 'Email Verification Pending',
-            color: authUser.isEmailVerified
-                ? AppColors.success
-                : AppColors.warning,
-            icon: authUser.isEmailVerified
-                ? Icons.verified_outlined
-                : Icons.mark_email_unread_outlined,
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xxs,
+            alignment: WrapAlignment.center,
+            children: <Widget>[
+              StatusBadge(
+                label: authUser.isEmailVerified
+                    ? 'Verified ${role.label} Account'
+                    : 'Email Verification Pending',
+                color: authUser.isEmailVerified
+                    ? AppColors.success
+                    : AppColors.warning,
+                icon: authUser.isEmailVerified
+                    ? Icons.verified_outlined
+                    : Icons.mark_email_unread_outlined,
+              ),
+              StatusBadge(
+                label: role.label,
+                color: role.isTeacher
+                    ? AppColors.success
+                    : AppColors.primaryIndigo,
+                icon: role.isTeacher
+                    ? Icons.co_present_outlined
+                    : Icons.school_outlined,
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -273,6 +324,16 @@ class _AuthenticatedProfileCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(authUser.email, style: textTheme.bodySmall),
+          if (role.isStudent &&
+              studentId != null &&
+              studentId.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'ID: ${studentId.trim()}',
+              textAlign: TextAlign.center,
+              style: textTheme.labelLarge,
+            ),
+          ],
           if (profile?.universityName != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -281,7 +342,7 @@ class _AuthenticatedProfileCard extends StatelessWidget {
               style: textTheme.titleSmall,
             ),
           ],
-          if (profile?.academicSummary != null) ...<Widget>[
+          if (role.isStudent && profile?.academicSummary != null) ...<Widget>[
             const SizedBox(height: 2),
             Text(
               profile!.academicSummary!,

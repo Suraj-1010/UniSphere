@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:unisphere/core/services/preferences_service.dart';
 import 'package:unisphere/core/services/supabase_service.dart';
 import 'package:unisphere/features/authentication/domain/entities/auth_user_entity.dart';
@@ -11,6 +10,7 @@ import 'package:unisphere/features/community/domain/community_repository.dart';
 import 'package:unisphere/features/community/domain/entities/community_entities.dart';
 import 'package:unisphere/features/profile/domain/entities/student_profile.dart';
 import 'package:unisphere/features/profile/presentation/providers/profile_providers.dart';
+import 'package:unisphere/features/profile/presentation/providers/user_preferences_provider.dart';
 import 'package:unisphere/shared/models/social_models.dart';
 
 final Provider<CommunityRepository> communityRepositoryProvider =
@@ -23,19 +23,58 @@ final Provider<CommunityRepository> communityRepositoryProvider =
   final StudentProfile? profile = ref
       .watch(currentStudentProfileProvider)
       .value;
+  final UserPreferencesState userPrefs = ref.watch(userPreferencesProvider);
 
   if (client != null && user != null) {
+    final CampusRole role = profile?.role ?? userPrefs.campusRole;
     final String name = (profile?.fullName.trim().isNotEmpty ?? false)
         ? profile!.fullName.trim()
-        : (user.fullNameMetadata ?? 'Student');
+        : (user.fullNameMetadata ?? userPrefs.chatDisplayName);
+    final String? studentId = role.isStudent
+        ? ((profile?.studentIdNumber?.trim().isNotEmpty ?? false)
+              ? profile!.studentIdNumber!.trim()
+              : userPrefs.studentIdNumber)
+        : null;
+    final String? department = role.isStudent
+        ? ((profile?.department?.trim().isNotEmpty ?? false)
+              ? profile!.department!.trim()
+              : userPrefs.department)
+        : null;
     return SupabaseCommunityRepository(
       client: client,
       prefs: prefs,
       activeUserId: user.id,
       activeUserName: name,
+      activeUserRole: role,
+      activeUserStudentId: studentId,
+      activeUserDepartment: department,
     );
   }
-  return LocalCommunityRepository(prefs);
+  return LocalCommunityRepository(
+    prefs,
+    activeUserName: userPrefs.chatDisplayName,
+    activeUserRole: userPrefs.campusRole,
+    activeUserStudentId: userPrefs.campusRole.isStudent
+        ? userPrefs.studentIdNumber
+        : null,
+    activeUserDepartment: userPrefs.campusRole.isStudent
+        ? userPrefs.department
+        : null,
+  );
+});
+
+/// Campus Directory listing available Teachers and Students for 1:1 chat.
+final campusDirectoryProvider =
+    FutureProvider.autoDispose<List<CampusDirectoryMember>>((Ref ref) async {
+  final Set<String> blockedIds = ref.watch(blockedUserIdsProvider);
+  final CommunityRepository repo = ref.watch(communityRepositoryProvider);
+  final List<CampusDirectoryMember> all = await repo.fetchCampusDirectory();
+  return all
+      .where(
+        (CampusDirectoryMember m) =>
+            m.userId != repo.activeUserId && !blockedIds.contains(m.userId),
+      )
+      .toList();
 });
 
 // ---------------------------------------------------------------------------
@@ -165,6 +204,9 @@ class ConversationsNotifier extends AsyncNotifier<List<ConversationEntity>> {
     required String peerId,
     required String peerName,
     required ConversationContextType contextType,
+    CampusRole peerRole = CampusRole.student,
+    String? peerStudentId,
+    String? peerDepartment,
     String? contextTitle,
   }) async {
     final ConversationEntity conv = await ref
@@ -173,9 +215,13 @@ class ConversationsNotifier extends AsyncNotifier<List<ConversationEntity>> {
           peerId: peerId,
           peerName: peerName,
           contextType: contextType,
+          peerRole: peerRole,
+          peerStudentId: peerStudentId,
+          peerDepartment: peerDepartment,
           contextTitle: contextTitle,
         );
     ref.invalidateSelf();
+    ref.invalidate(campusDirectoryProvider);
     await future;
     return conv;
   }

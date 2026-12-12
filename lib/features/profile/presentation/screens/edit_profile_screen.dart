@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-
 import 'package:unisphere/app/theme/app_spacing.dart';
 import 'package:unisphere/core/constants/app_routes.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
@@ -17,11 +16,13 @@ import 'package:unisphere/features/authentication/presentation/widgets/auth_conf
 import 'package:unisphere/features/profile/domain/entities/student_profile.dart';
 import 'package:unisphere/features/profile/domain/entities/university_entity.dart';
 import 'package:unisphere/features/profile/presentation/providers/profile_providers.dart';
+import 'package:unisphere/features/profile/presentation/providers/user_preferences_provider.dart';
 import 'package:unisphere/features/profile/presentation/widgets/student_avatar.dart';
 import 'package:unisphere/shared/models/currency_option.dart';
+import 'package:unisphere/shared/models/social_models.dart';
 
-/// Handles both initial Student Profile Creation (`/profile/setup`) and
-/// subsequent Profile Editing (`/profile/edit`), including photo upload.
+/// Handles both initial Profile Creation (`/profile/setup`) and subsequent
+/// Profile Editing (`/profile/edit`), supporting Student & Teacher campus roles.
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({
     this.isInitialSetup = false,
@@ -40,9 +41,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final TextEditingController _universityController = TextEditingController();
   final TextEditingController _departmentController = TextEditingController();
   final TextEditingController _courseController = TextEditingController();
+  final TextEditingController _studentIdController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
 
+  CampusRole _selectedRole = CampusRole.student;
   int? _selectedYear;
   String _selectedCurrency = 'USD';
   bool _hydratedFromProfile = false;
@@ -56,6 +59,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _universityController.dispose();
     _departmentController.dispose();
     _courseController.dispose();
+    _studentIdController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -65,10 +69,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       return;
     }
     _hydratedFromProfile = true;
+    _selectedRole = profile.role;
     _fullNameController.text = profile.fullName;
     _universityController.text = profile.universityName ?? '';
     _departmentController.text = profile.department ?? '';
     _courseController.text = profile.courseProgram ?? '';
+    _studentIdController.text = profile.studentIdNumber ?? '';
     _bioController.text = profile.bio ?? '';
     _selectedYear = profile.academicYear;
     _selectedCurrency = profile.preferredCurrency;
@@ -172,14 +178,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     setState(() => _isSaving = true);
     try {
+      final String trimmedStudentId = _studentIdController.text.trim();
       final StudentProfile updated = current.copyWith(
         fullName: _fullNameController.text.trim(),
+        role: _selectedRole,
+        studentIdNumber: _selectedRole.isStudent && trimmedStudentId.isNotEmpty
+            ? trimmedStudentId
+            : null,
+        clearStudentIdNumber:
+            _selectedRole.isTeacher || trimmedStudentId.isEmpty,
         universityName: _universityController.text.trim(),
         department: _departmentController.text.trim(),
         courseProgram: _courseController.text.trim(),
         bio: _bioController.text.trim(),
-        academicYear: _selectedYear,
-        clearAcademicYear: _selectedYear == null,
+        academicYear: _selectedRole.isStudent ? _selectedYear : null,
+        clearAcademicYear: _selectedRole.isTeacher || _selectedYear == null,
         preferredCurrency: _selectedCurrency,
         isOnboardingComplete: true,
       );
@@ -188,11 +201,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           .read(currentStudentProfileProvider.notifier)
           .saveProfile(updated);
 
+      await ref.read(userPreferencesProvider.notifier).updateChatIdentity(
+            role: updated.role,
+            displayName: updated.fullName,
+            studentIdNumber: updated.studentIdNumber,
+            department: updated.department,
+          );
+
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Student profile saved.')),
+        SnackBar(
+          content: Text('${updated.role.label} profile saved.'),
+        ),
       );
       if (widget.isInitialSetup || !context.canPop()) {
         context.go(AppRoutes.home);
@@ -228,7 +250,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       appBar: AppBar(
         title: Text(
           widget.isInitialSetup
-              ? 'Complete Student Profile'
+              ? 'Complete Campus Profile'
               : 'Edit Student Profile',
         ),
       ),
@@ -319,6 +341,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
+                            Text('Campus Role', style: textTheme.titleSmall),
+                            const SizedBox(height: AppSpacing.xs),
+                            SegmentedButton<CampusRole>(
+                              segments: const <ButtonSegment<CampusRole>>[
+                                ButtonSegment<CampusRole>(
+                                  value: CampusRole.student,
+                                  label: Text('Student'),
+                                  icon: Icon(Icons.school_outlined, size: 18),
+                                ),
+                                ButtonSegment<CampusRole>(
+                                  value: CampusRole.teacher,
+                                  label: Text('Teacher'),
+                                  icon: Icon(
+                                    Icons.co_present_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                              ],
+                              selected: <CampusRole>{_selectedRole},
+                              onSelectionChanged: (Set<CampusRole> selected) {
+                                setState(() => _selectedRole = selected.first);
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.md),
                             UniSphereTextField(
                               label: 'Full Name',
                               controller: _fullNameController,
@@ -365,46 +411,83 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               label: 'Department / Faculty',
                               controller: _departmentController,
                               prefixIcon: Icons.domain_outlined,
-                              validator: (String? v) => Validators.requiredText(
-                                v,
-                                fieldName: 'Department',
-                              ),
+                              validator: (String? v) => _selectedRole.isStudent
+                                  ? Validators.requiredText(
+                                      v,
+                                      fieldName: 'Department',
+                                    )
+                                  : Validators.optionalMaxLength(
+                                      v,
+                                      fieldName: 'Department',
+                                      maxLength: 150,
+                                    ),
                             ),
                             const SizedBox(height: AppSpacing.md),
                             UniSphereTextField(
-                              label: 'Course / Degree Program',
+                              label: _selectedRole.isTeacher
+                                  ? 'Subject / Teaching Specialty (Optional)'
+                                  : 'Course / Degree Program',
                               controller: _courseController,
                               prefixIcon: Icons.school_outlined,
-                              validator: (String? v) => Validators.requiredText(
-                                v,
-                                fieldName: 'Course / Program',
+                              validator: (String? v) => _selectedRole.isStudent
+                                  ? Validators.requiredText(
+                                      v,
+                                      fieldName: 'Course / Program',
+                                    )
+                                  : Validators.optionalMaxLength(
+                                      v,
+                                      fieldName: 'Subject',
+                                      maxLength: 150,
+                                    ),
+                            ),
+                            if (_selectedRole.isStudent) ...<Widget>[
+                              const SizedBox(height: AppSpacing.md),
+                              UniSphereTextField(
+                                label: 'Student ID',
+                                controller: _studentIdController,
+                                hintText: 'e.g. STU-2041',
+                                prefixIcon: Icons.badge_outlined,
+                                validator: (String? v) => widget.isInitialSetup
+                                    ? Validators.requiredText(
+                                        v,
+                                        fieldName: 'Student ID',
+                                        maxLength: 40,
+                                      )
+                                    : Validators.optionalMaxLength(
+                                        v,
+                                        fieldName: 'Student ID',
+                                        maxLength: 40,
+                                      ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            Text('Academic Year', style: textTheme.titleSmall),
-                            const SizedBox(height: AppSpacing.xs),
-                            DropdownButtonFormField<int?>(
-                              isExpanded: true,
-                              initialValue: _selectedYear,
-                              items: <DropdownMenuItem<int?>>[
-                                const DropdownMenuItem<int?>(
-                                  value: null,
-                                  child: Text('Not specified'),
-                                ),
-                                ...List<DropdownMenuItem<int?>>.generate(8, (
-                                  int index,
-                                ) {
-                                  final int year = index + 1;
-                                  return DropdownMenuItem<int?>(
-                                    value: year,
-                                    child: Text('Year $year'),
-                                  );
-                                }),
-                              ],
-                              onChanged: (int? value) {
-                                setState(() => _selectedYear = value);
-                              },
-                            ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'Academic Year',
+                                style: textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              DropdownButtonFormField<int?>(
+                                isExpanded: true,
+                                initialValue: _selectedYear,
+                                items: <DropdownMenuItem<int?>>[
+                                  const DropdownMenuItem<int?>(
+                                    value: null,
+                                    child: Text('Not specified'),
+                                  ),
+                                  ...List<DropdownMenuItem<int?>>.generate(8, (
+                                    int index,
+                                  ) {
+                                    final int year = index + 1;
+                                    return DropdownMenuItem<int?>(
+                                      value: year,
+                                      child: Text('Year $year'),
+                                    );
+                                  }),
+                                ],
+                                onChanged: (int? value) {
+                                  setState(() => _selectedYear = value);
+                                },
+                              ),
+                            ],
                             const SizedBox(height: AppSpacing.md),
                             Text(
                               'Preferred Wallet Currency',

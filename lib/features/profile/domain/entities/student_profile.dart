@@ -1,9 +1,13 @@
-/// Private student profile entity mapped 1:1 with `public.profiles`.
+import 'package:unisphere/shared/models/social_models.dart';
+
+/// Private campus member profile entity mapped 1:1 with `public.profiles`.
 class StudentProfile {
   const StudentProfile({
     required this.id,
     required this.email,
     required this.fullName,
+    this.role = CampusRole.student,
+    this.studentIdNumber,
     this.avatarUrl,
     this.bio,
     this.universityId,
@@ -20,6 +24,8 @@ class StudentProfile {
   final String id;
   final String email;
   final String fullName;
+  final CampusRole role;
+  final String? studentIdNumber;
   final String? avatarUrl;
   final String? bio;
   final String? universityId;
@@ -61,6 +67,9 @@ class StudentProfile {
   StudentProfile copyWith({
     String? email,
     String? fullName,
+    CampusRole? role,
+    String? studentIdNumber,
+    bool clearStudentIdNumber = false,
     String? avatarUrl,
     bool clearAvatarUrl = false,
     String? bio,
@@ -78,6 +87,10 @@ class StudentProfile {
       id: id,
       email: email ?? this.email,
       fullName: fullName ?? this.fullName,
+      role: role ?? this.role,
+      studentIdNumber: clearStudentIdNumber
+          ? null
+          : (studentIdNumber ?? this.studentIdNumber),
       avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       bio: bio ?? this.bio,
       universityId:

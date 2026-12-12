@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:unisphere/core/constants/app_constants.dart';
 import 'package:unisphere/core/errors/app_exception.dart';
 import 'package:unisphere/features/profile/domain/entities/student_profile.dart';
 import 'package:unisphere/features/profile/domain/entities/university_entity.dart';
 import 'package:unisphere/features/profile/domain/profile_repository.dart';
+import 'package:unisphere/shared/models/social_models.dart';
 
 /// Production [ProfileRepository] backed by PostgreSQL (`profiles`,
 /// `universities`) and Supabase Storage (`avatars`).
@@ -55,6 +55,10 @@ class SupabaseProfileRepository implements ProfileRepository {
         'id': profile.id,
         'email': profile.email.trim(),
         'full_name': profile.fullName.trim(),
+        'campus_role': profile.role.dbValue,
+        'student_id_number': profile.role.isStudent
+            ? _nullIfBlank(profile.studentIdNumber)
+            : null,
         'avatar_url': _nullIfBlank(profile.avatarUrl),
         'bio': _nullIfBlank(profile.bio),
         'university_id': _nullIfBlank(profile.universityId),
@@ -170,10 +174,17 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   StudentProfile _mapProfile(Map<String, dynamic> row) {
+    final CampusRole parsedRole = CampusRole.fromDb(
+      row['campus_role'] as String?,
+    );
     return StudentProfile(
       id: row['id'] as String,
       email: (row['email'] as String?) ?? '',
       fullName: (row['full_name'] as String?) ?? '',
+      role: parsedRole,
+      studentIdNumber: parsedRole.isStudent
+          ? (row['student_id_number'] as String?)
+          : null,
       avatarUrl: row['avatar_url'] as String?,
       bio: row['bio'] as String?,
       universityId: row['university_id'] as String?,
