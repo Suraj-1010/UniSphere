@@ -1,13 +1,19 @@
 import 'package:unisphere/features/community/domain/entities/community_entities.dart';
 import 'package:unisphere/shared/models/social_models.dart';
 
-/// Repository contract for Module 9 (Student Community), Direct Messaging
-/// (`conversations`, `messages`), and Trust & Safety (`user_blocks`,
-/// `content_reports`).
+/// Repository contract for Module 9 (Student Community), Student & Teacher
+/// Direct Messaging (`conversations`, `messages`, `student_directory`), and
+/// Trust & Safety (`user_blocks`, `content_reports`).
 abstract interface class CommunityRepository {
   bool get isCloudBacked;
   String get activeUserId;
   String get activeUserName;
+  CampusRole get activeUserRole;
+  String? get activeUserStudentId;
+  String? get activeUserDepartment;
+
+  // Campus Directory (Students & Teachers)
+  Future<List<CampusDirectoryMember>> fetchCampusDirectory();
 
   // Community Discussions & Comments
   Future<List<CommunityPostEntity>> fetchPosts();
@@ -22,12 +28,15 @@ abstract interface class CommunityRepository {
     required String commentId,
   });
 
-  // Direct Messaging (Skill Exchange, Marketplace & Peer Chat)
+  // Direct Messaging (Student-Teacher Chat, Skill Exchange & Marketplace)
   Future<List<ConversationEntity>> fetchConversations();
   Future<ConversationEntity> openOrCreateConversation({
     required String peerId,
     required String peerName,
     required ConversationContextType contextType,
+    CampusRole peerRole = CampusRole.student,
+    String? peerStudentId,
+    String? peerDepartment,
     String? contextTitle,
   });
   Future<List<ChatMessageEntity>> fetchMessages(String conversationId);

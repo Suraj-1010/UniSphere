@@ -9,13 +9,16 @@ import 'package:unisphere/shared/models/social_models.dart';
 import 'package:uuid/uuid.dart';
 
 /// Cloud-backed [CommunityRepository] persisting discussions, comments,
-/// conversations, messages, blocks, and reports to Supabase PostgreSQL.
+/// conversations, messages, directory queries, blocks, and reports to Supabase.
 class SupabaseCommunityRepository implements CommunityRepository {
   SupabaseCommunityRepository({
     required this.client,
     required this.prefs,
     required this.activeUserId,
     required this.activeUserName,
+    this.activeUserRole = CampusRole.student,
+    this.activeUserStudentId,
+    this.activeUserDepartment,
   });
 
   static const Uuid _uuid = Uuid();
@@ -29,10 +32,38 @@ class SupabaseCommunityRepository implements CommunityRepository {
   @override
   final String activeUserName;
 
+  @override
+  final CampusRole activeUserRole;
+
+  @override
+  final String? activeUserStudentId;
+
+  @override
+  final String? activeUserDepartment;
+
   DateTime? _lastSubmissionAt;
 
   @override
   bool get isCloudBacked => true;
+
+  @override
+  Future<List<CampusDirectoryMember>> fetchCampusDirectory() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('student_directory')
+          .select()
+          .neq('user_id', activeUserId)
+          .order('display_name', ascending: true)
+          .limit(100);
+      return rows.map(CampusDirectoryMember.fromJson).toList();
+    } on PostgrestException catch (e) {
+      throw AppException(
+        code: e.code,
+        message: 'Could not load campus directory (${e.message}).',
+        cause: e,
+      );
+    }
+  }
 
   @override
   Future<List<CommunityPostEntity>> fetchPosts() async {
@@ -218,6 +249,9 @@ class SupabaseCommunityRepository implements CommunityRepository {
     required String peerId,
     required String peerName,
     required ConversationContextType contextType,
+    CampusRole peerRole = CampusRole.student,
+    String? peerStudentId,
+    String? peerDepartment,
     String? contextTitle,
   }) async {
     if (peerId == activeUserId) {
@@ -239,8 +273,18 @@ class SupabaseCommunityRepository implements CommunityRepository {
       id: _uuid.v4(),
       participantOneId: activeUserId,
       participantOneName: activeUserName,
+      participantOneRole: activeUserRole,
+      participantOneStudentId: activeUserRole.isStudent
+          ? activeUserStudentId
+          : null,
+      participantOneDepartment: activeUserRole.isStudent
+          ? activeUserDepartment
+          : null,
       participantTwoId: peerId,
-      participantTwoName: peerName,
+      participantTwoName: peerName.trim(),
+      participantTwoRole: peerRole,
+      participantTwoStudentId: peerRole.isStudent ? peerStudentId : null,
+      participantTwoDepartment: peerRole.isStudent ? peerDepartment : null,
       contextType: contextType,
       contextTitle: contextTitle,
       updatedAt: DateTime.now(),
@@ -281,6 +325,9 @@ class SupabaseCommunityRepository implements CommunityRepository {
       conversationId: conversationId,
       senderId: activeUserId,
       senderName: activeUserName,
+      senderRole: activeUserRole,
+      senderStudentId: activeUserRole.isStudent ? activeUserStudentId : null,
+      senderDepartment: activeUserRole.isStudent ? activeUserDepartment : null,
       body: trimmed,
       createdAt: DateTime.now(),
     );
@@ -346,15 +393,51 @@ class SupabaseCommunityRepository implements CommunityRepository {
 
 /// Local-persistence [CommunityRepository] backed by [SharedPreferences].
 class LocalCommunityRepository implements CommunityRepository {
-  LocalCommunityRepository(this._prefs);
+  LocalCommunityRepository(
+    this._prefs, {
+    this.activeUserId = 'local',
+    this.activeUserName = 'Local Student',
+    this.activeUserRole = CampusRole.student,
+    this.activeUserStudentId = 'STU-1001',
+    this.activeUserDepartment = 'Computer Science',
+  });
 
   static const Uuid _uuid = Uuid();
   static const String _postsKey = 'unisphere.local.community.posts';
   static const String _commentsKey = 'unisphere.local.community.comments';
   static const String _convKey = 'unisphere.local.social.conversations';
   static const String _messagesKey = 'unisphere.local.social.messages';
+  static const String _directoryKey = 'unisphere.local.social.directory';
   static const String _blocksKey = 'unisphere.local.social.blocks';
   static const String _reportsKey = 'unisphere.local.social.reports';
+
+  static const List<CampusDirectoryMember> _defaultCampusMembers =
+      <CampusDirectoryMember>[
+        CampusDirectoryMember(
+          userId: 'teacher-sarah-jenkins',
+          displayName: 'Prof. Sarah Jenkins',
+          role: CampusRole.teacher,
+        ),
+        CampusDirectoryMember(
+          userId: 'teacher-michael-chen',
+          displayName: 'Dr. Michael Chen',
+          role: CampusRole.teacher,
+        ),
+        CampusDirectoryMember(
+          userId: 'student-aarav-patel',
+          displayName: 'Aarav Patel',
+          role: CampusRole.student,
+          studentIdNumber: 'STU-2041',
+          department: 'Computer Science',
+        ),
+        CampusDirectoryMember(
+          userId: 'student-elena-rostova',
+          displayName: 'Elena Rostova',
+          role: CampusRole.student,
+          studentIdNumber: 'STU-3118',
+          department: 'Electrical Engineering',
+        ),
+      ];
 
   final SharedPreferences _prefs;
   DateTime? _lastSubmissionAt;
@@ -363,10 +446,35 @@ class LocalCommunityRepository implements CommunityRepository {
   bool get isCloudBacked => false;
 
   @override
-  String get activeUserId => 'local';
+  final String activeUserId;
 
   @override
-  String get activeUserName => 'Local Student';
+  final String activeUserName;
+
+  @override
+  final CampusRole activeUserRole;
+
+  @override
+  final String? activeUserStudentId;
+
+  @override
+  final String? activeUserDepartment;
+
+  @override
+  Future<List<CampusDirectoryMember>> fetchCampusDirectory() async {
+    final List<CampusDirectoryMember> custom = _readList(
+      _directoryKey,
+      CampusDirectoryMember.fromJson,
+    );
+    final Map<String, CampusDirectoryMember> byId =
+        <String, CampusDirectoryMember>{
+          for (final CampusDirectoryMember m in _defaultCampusMembers)
+            m.userId: m,
+          for (final CampusDirectoryMember m in custom) m.userId: m,
+        };
+    byId.remove(activeUserId);
+    return byId.values.toList();
+  }
 
   @override
   Future<List<CommunityPostEntity>> fetchPosts() async {
@@ -531,6 +639,9 @@ class LocalCommunityRepository implements CommunityRepository {
     required String peerId,
     required String peerName,
     required ConversationContextType contextType,
+    CampusRole peerRole = CampusRole.student,
+    String? peerStudentId,
+    String? peerDepartment,
     String? contextTitle,
   }) async {
     if (peerId == activeUserId) {
@@ -539,12 +650,76 @@ class LocalCommunityRepository implements CommunityRepository {
         message: 'You cannot start a conversation with yourself.',
       );
     }
+
+    final String cleanPeerName = peerName.trim();
+    final String? cleanPeerId = peerRole.isStudent &&
+            peerStudentId != null &&
+            peerStudentId.trim().isNotEmpty
+        ? peerStudentId.trim()
+        : null;
+    final String? cleanPeerDept = peerRole.isStudent &&
+            peerDepartment != null &&
+            peerDepartment.trim().isNotEmpty
+        ? peerDepartment.trim()
+        : null;
+
+    await _upsertLocalDirectoryMember(
+      CampusDirectoryMember(
+        userId: peerId,
+        displayName: cleanPeerName,
+        role: peerRole,
+        studentIdNumber: cleanPeerId,
+        department: cleanPeerDept,
+      ),
+    );
+
     final List<ConversationEntity> existing = await fetchConversations();
-    for (final ConversationEntity c in existing) {
+    for (int i = 0; i < existing.length; i++) {
+      final ConversationEntity c = existing[i];
       if (c.peerIdFor(activeUserId) == peerId &&
           c.contextType == contextType &&
           c.contextTitle == contextTitle) {
-        return c;
+        final bool iAmOne = c.participantOneId == activeUserId;
+        final ConversationEntity updated = iAmOne
+            ? c.copyWith(
+                participantOneName: activeUserName,
+                participantOneRole: activeUserRole,
+                participantOneStudentId: activeUserRole.isStudent
+                    ? activeUserStudentId
+                    : null,
+                clearParticipantOneStudentId: activeUserRole.isTeacher,
+                participantOneDepartment: activeUserRole.isStudent
+                    ? activeUserDepartment
+                    : null,
+                clearParticipantOneDepartment: activeUserRole.isTeacher,
+                participantTwoName: cleanPeerName,
+                participantTwoRole: peerRole,
+                participantTwoStudentId: cleanPeerId,
+                clearParticipantTwoStudentId: peerRole.isTeacher,
+                participantTwoDepartment: cleanPeerDept,
+                clearParticipantTwoDepartment: peerRole.isTeacher,
+              )
+            : c.copyWith(
+                participantOneName: cleanPeerName,
+                participantOneRole: peerRole,
+                participantOneStudentId: cleanPeerId,
+                clearParticipantOneStudentId: peerRole.isTeacher,
+                participantOneDepartment: cleanPeerDept,
+                clearParticipantOneDepartment: peerRole.isTeacher,
+                participantTwoName: activeUserName,
+                participantTwoRole: activeUserRole,
+                participantTwoStudentId: activeUserRole.isStudent
+                    ? activeUserStudentId
+                    : null,
+                clearParticipantTwoStudentId: activeUserRole.isTeacher,
+                participantTwoDepartment: activeUserRole.isStudent
+                    ? activeUserDepartment
+                    : null,
+                clearParticipantTwoDepartment: activeUserRole.isTeacher,
+              );
+        existing[i] = updated;
+        await _writeList(_convKey, existing.map((e) => e.toJson()).toList());
+        return updated;
       }
     }
 
@@ -552,8 +727,18 @@ class LocalCommunityRepository implements CommunityRepository {
       id: _uuid.v4(),
       participantOneId: activeUserId,
       participantOneName: activeUserName,
+      participantOneRole: activeUserRole,
+      participantOneStudentId: activeUserRole.isStudent
+          ? activeUserStudentId
+          : null,
+      participantOneDepartment: activeUserRole.isStudent
+          ? activeUserDepartment
+          : null,
       participantTwoId: peerId,
-      participantTwoName: peerName,
+      participantTwoName: cleanPeerName,
+      participantTwoRole: peerRole,
+      participantTwoStudentId: cleanPeerId,
+      participantTwoDepartment: cleanPeerDept,
       contextType: contextType,
       contextTitle: contextTitle,
       updatedAt: DateTime.now(),
@@ -561,6 +746,22 @@ class LocalCommunityRepository implements CommunityRepository {
     existing.insert(0, created);
     await _writeList(_convKey, existing.map((e) => e.toJson()).toList());
     return created;
+  }
+
+  Future<void> _upsertLocalDirectoryMember(CampusDirectoryMember member) async {
+    final List<CampusDirectoryMember> custom = _readList(
+      _directoryKey,
+      CampusDirectoryMember.fromJson,
+    );
+    final int idx = custom.indexWhere(
+      (CampusDirectoryMember m) => m.userId == member.userId,
+    );
+    if (idx >= 0) {
+      custom[idx] = member;
+    } else {
+      custom.insert(0, member);
+    }
+    await _writeList(_directoryKey, custom.map((e) => e.toJson()).toList());
   }
 
   @override
@@ -595,6 +796,9 @@ class LocalCommunityRepository implements CommunityRepository {
       conversationId: conversationId,
       senderId: activeUserId,
       senderName: activeUserName,
+      senderRole: activeUserRole,
+      senderStudentId: activeUserRole.isStudent ? activeUserStudentId : null,
+      senderDepartment: activeUserRole.isStudent ? activeUserDepartment : null,
       body: trimmed,
       createdAt: DateTime.now(),
     );
@@ -608,10 +812,37 @@ class LocalCommunityRepository implements CommunityRepository {
     final List<ConversationEntity> convs = await fetchConversations();
     final int idx = convs.indexWhere((c) => c.id == conversationId);
     if (idx >= 0) {
-      convs[idx] = convs[idx].copyWith(
-        lastMessagePreview: trimmed,
-        updatedAt: DateTime.now(),
-      );
+      final ConversationEntity current = convs[idx];
+      final bool iAmOne = current.participantOneId == activeUserId;
+      convs[idx] = iAmOne
+          ? current.copyWith(
+              participantOneName: activeUserName,
+              participantOneRole: activeUserRole,
+              participantOneStudentId: activeUserRole.isStudent
+                  ? activeUserStudentId
+                  : null,
+              clearParticipantOneStudentId: activeUserRole.isTeacher,
+              participantOneDepartment: activeUserRole.isStudent
+                  ? activeUserDepartment
+                  : null,
+              clearParticipantOneDepartment: activeUserRole.isTeacher,
+              lastMessagePreview: trimmed,
+              updatedAt: DateTime.now(),
+            )
+          : current.copyWith(
+              participantTwoName: activeUserName,
+              participantTwoRole: activeUserRole,
+              participantTwoStudentId: activeUserRole.isStudent
+                  ? activeUserStudentId
+                  : null,
+              clearParticipantTwoStudentId: activeUserRole.isTeacher,
+              participantTwoDepartment: activeUserRole.isStudent
+                  ? activeUserDepartment
+                  : null,
+              clearParticipantTwoDepartment: activeUserRole.isTeacher,
+              lastMessagePreview: trimmed,
+              updatedAt: DateTime.now(),
+            );
       await _writeList(_convKey, convs.map((e) => e.toJson()).toList());
     }
     return msg;
