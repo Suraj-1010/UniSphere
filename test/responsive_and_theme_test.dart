@@ -7,6 +7,7 @@ import 'package:unisphere/app/app.dart';
 import 'package:unisphere/app/theme/app_colors.dart';
 import 'package:unisphere/core/services/preferences_service.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
+import 'package:unisphere/core/widgets/unisphere_logo.dart';
 import 'package:unisphere/features/community/presentation/screens/messaging_screens.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/dashboard_greeting_header.dart';
 
@@ -69,6 +70,11 @@ void main() {
         final Finder notifBtn = find.byTooltip('Notifications');
         final Finder settingsBtn = find.byTooltip('Settings');
 
+        expect(find.byType(UniSphereLogo), findsOneWidget);
+        expect(
+          tester.widget<UniSphereLogo>(find.byType(UniSphereLogo)).size,
+          equals(34),
+        );
         expect(chatBtn, findsOneWidget);
         expect(notifBtn, findsOneWidget);
         expect(settingsBtn, findsOneWidget);

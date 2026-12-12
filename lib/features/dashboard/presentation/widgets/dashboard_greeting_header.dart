@@ -10,6 +10,7 @@ import 'package:unisphere/core/constants/app_routes.dart';
 import 'package:unisphere/core/services/preferences_service.dart';
 import 'package:unisphere/core/utils/date_time_formatter.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
+import 'package:unisphere/core/widgets/unisphere_logo.dart';
 import 'package:unisphere/features/community/presentation/providers/community_providers.dart';
 import 'package:unisphere/features/dashboard/domain/entities/dashboard_overview.dart';
 
@@ -53,7 +54,6 @@ class DashboardGreetingHeader extends ConsumerWidget {
     final bool isUltraCompact = ResponsiveLayout.isUltraCompact(context);
 
     final double emblemSize = isCompactHeader ? 34 : 42;
-    final double emblemIconSize = isCompactHeader ? 18 : 22;
     final double actionIconSize = isCompactHeader ? 20 : 22;
     final double actionButtonExtent = isCompactHeader ? 36 : 40;
     final int activeConversations = _watchActiveConversationCount(ref);
@@ -67,20 +67,10 @@ class DashboardGreetingHeader extends ConsumerWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Container(
-              width: emblemSize,
-              height: emblemSize,
-              decoration: BoxDecoration(
-                gradient: isDark ? darkHeroGradient : AppColors.heroGradient,
-                borderRadius: BorderRadius.circular(
-                  isCompactHeader ? AppSpacing.radiusSm : AppSpacing.radiusMd,
-                ),
-                border: isDark ? Border.all(color: darkHeroBorderColor) : null,
-              ),
-              child: Icon(
-                Icons.hub_rounded,
-                color: Colors.white,
-                size: emblemIconSize,
+            UniSphereLogo(
+              size: emblemSize,
+              borderRadius: BorderRadius.circular(
+                isCompactHeader ? AppSpacing.radiusSm : AppSpacing.radiusMd,
               ),
             ),
             SizedBox(width: isUltraCompact ? AppSpacing.xs : AppSpacing.sm),
