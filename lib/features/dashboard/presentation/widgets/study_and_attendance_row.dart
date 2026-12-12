@@ -136,6 +136,9 @@ class _StudyProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isCompact = ResponsiveLayout.isNarrowHeader(context);
+    final double iconBoxSize = isCompact ? 32 : 38;
+    final double iconSize = isCompact ? 18 : 20;
     final double ratio = goalMinutes > 0
         ? (completedMinutes / goalMinutes).clamp(0.0, 1.0)
         : 0.0;
@@ -148,30 +151,43 @@ class _StudyProgressCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 38,
-                height: 38,
+                width: iconBoxSize,
+                height: iconBoxSize,
                 decoration: BoxDecoration(
                   color: AppColors.primaryIndigo.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.timer_outlined,
                   color: AppColors.primaryIndigo,
-                  size: 20,
+                  size: iconSize,
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: isCompact ? AppSpacing.xs : AppSpacing.sm),
               Expanded(
-                child: Text('Daily Study Goal', style: textTheme.titleMedium),
+                child: Text(
+                  'Daily Study Goal',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontSize: isCompact ? 14.5 : null,
+                  ),
+                ),
               ),
               TextButton.icon(
                 onPressed: onGoalTap,
-                icon: const Icon(Icons.edit_outlined, size: 16),
+                icon: Icon(Icons.edit_outlined, size: isCompact ? 14 : 16),
                 label: Text(
                   DateTimeFormatter.formatMinutesDuration(goalMinutes),
+                  style: TextStyle(fontSize: isCompact ? 12.5 : null),
                 ),
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? AppSpacing.xs : AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
                 ),
               ),
             ],
@@ -179,7 +195,11 @@ class _StudyProgressCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             '${DateTimeFormatter.formatMinutesDuration(completedMinutes)} / ${DateTimeFormatter.formatMinutesDuration(goalMinutes)}',
-            style: textTheme.headlineSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.headlineSmall?.copyWith(
+              fontSize: isCompact ? 20 : null,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           ClipRRect(
@@ -217,6 +237,9 @@ class _AttendanceSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isCompact = ResponsiveLayout.isNarrowHeader(context);
+    final double iconBoxSize = isCompact ? 32 : 38;
+    final double iconSize = isCompact ? 18 : 20;
     final double? pct = attendancePercentage;
 
     return UniSphereCard(
@@ -227,24 +250,32 @@ class _AttendanceSummaryCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 38,
-                height: 38,
+                width: iconBoxSize,
+                height: iconBoxSize,
                 decoration: BoxDecoration(
                   color: AppColors.success.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.fact_check_outlined,
                   color: AppColors.success,
-                  size: 20,
+                  size: iconSize,
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: isCompact ? AppSpacing.xs : AppSpacing.sm),
               Expanded(
-                child: Text('Overall Attendance', style: textTheme.titleMedium),
+                child: Text(
+                  'Overall Attendance',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontSize: isCompact ? 14.5 : null,
+                  ),
+                ),
               ),
               Icon(
                 Icons.chevron_right_rounded,
+                size: isCompact ? 20 : 24,
                 color: scheme.onSurfaceVariant,
               ),
             ],
@@ -252,7 +283,11 @@ class _AttendanceSummaryCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             pct != null ? '${pct.toStringAsFixed(1)}%' : '--%',
-            style: textTheme.headlineSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.headlineSmall?.copyWith(
+              fontSize: isCompact ? 20 : null,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           ClipRRect(
