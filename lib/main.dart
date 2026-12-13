@@ -14,7 +14,7 @@ Future<void> main() async {
 
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  final EnvironmentConfig envConfig = EnvironmentConfig.fromDartDefines();
+  final EnvironmentConfig envConfig = await EnvironmentConfig.resolveRuntime();
   final (SharedPreferences sharedPreferences, SupabaseClient? supabaseClient) =
       await (
         SharedPreferences.getInstance(),

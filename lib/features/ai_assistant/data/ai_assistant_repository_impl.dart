@@ -124,7 +124,36 @@ class HybridAiAssistantRepository implements AiAssistantRepository {
 
     try {
       Map<String, dynamic> data;
-      if (supabaseClient != null && activeUserId != 'local') {
+      if (customApiBaseUrl.trim().isNotEmpty) {
+        final Uri endpoint = Uri.parse(customApiBaseUrl.trim());
+        final String? accessToken =
+            supabaseClient?.auth.currentSession?.accessToken;
+        final Map<String, String> headers = <String, String>{
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        };
+        final http.Response res = await http
+            .post(
+              endpoint,
+              headers: headers,
+              body: jsonEncode(requestBody),
+            )
+            .timeout(const Duration(seconds: 30));
+        if (res.statusCode >= 400) {
+          String detail = 'AI proxy error (HTTP ${res.statusCode}).';
+          try {
+            final Object? errJson = jsonDecode(res.body);
+            if (errJson is Map<String, dynamic> && errJson['error'] != null) {
+              detail = errJson['error'].toString();
+            }
+          } catch (_) {
+            // Preserve default HTTP status message.
+          }
+          throw AppException(code: '${res.statusCode}', message: detail);
+        }
+        data = jsonDecode(res.body) as Map<String, dynamic>;
+      } else {
         final FunctionResponse res = await supabaseClient!.functions.invoke(
           'ai-assistant',
           body: requestBody,
@@ -138,24 +167,6 @@ class HybridAiAssistantRepository implements AiAssistantRepository {
         data = res.data is String
             ? (jsonDecode(res.data as String) as Map<String, dynamic>)
             : (res.data as Map<String, dynamic>);
-      } else {
-        final Uri endpoint = Uri.parse(customApiBaseUrl.trim());
-        final http.Response res = await http
-            .post(
-              endpoint,
-              headers: const <String, String>{
-                'Content-Type': 'application/json',
-              },
-              body: jsonEncode(requestBody),
-            )
-            .timeout(const Duration(seconds: 30));
-        if (res.statusCode >= 400) {
-          throw AppException(
-            code: '${res.statusCode}',
-            message: 'AI proxy error (HTTP ${res.statusCode}).',
-          );
-        }
-        data = jsonDecode(res.body) as Map<String, dynamic>;
       }
 
       if (data['error'] != null) {
