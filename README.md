@@ -70,6 +70,7 @@ cp .env.example.json .env.json
 > **Security Rule:** Never place Gemini, OpenRouter, or `service_role` keys inside `.env.json` or Flutter client code. Only public `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and HTTPS backend proxy URLs belong in client configuration.
 
 See:
+- [docs/RENDER_AND_FREE_DEPLOY.md](docs/RENDER_AND_FREE_DEPLOY.md) — **One-Click Free Public Deployment on Render + Free AI API (Gemini / OpenRouter / Groq) + Supabase PostgreSQL (`supabase/full_setup.sql`)**
 - [docs/SUPABASE_PHASE2_SETUP.md](docs/SUPABASE_PHASE2_SETUP.md) — Auth, OAuth deep links & Storage setup
 - [docs/AI_ASSISTANT_SETUP.md](docs/AI_ASSISTANT_SETUP.md) — Secured `ai-assistant` Edge Function setup
 - [docs/RELEASE_AND_DEPLOYMENT.md](docs/RELEASE_AND_DEPLOYMENT.md) — Full 7-migration order, Security Audit, Android APK/AAB signing & iOS Xcode archiving
