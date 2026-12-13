@@ -1,0 +1,27 @@
+# Render Blueprint for UniSphere (100% Free Tier compatible)
+# Connect https://github.com/Suraj-1010/UniSphere in Render -> New -> Blueprint
+services:
+  - type: web
+    name: unisphere
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_HOURLY_LIMIT
+        value: "30"

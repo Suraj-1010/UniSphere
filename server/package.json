@@ -1,0 +1,14 @@
+{
+  "name": "unisphere-render-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Node.js production server for UniSphere on Render (serves Flutter Web + secured free-tier AI proxy + public Supabase runtime config).",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test server.test.mjs"
+  }
+}

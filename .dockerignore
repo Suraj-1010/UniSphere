@@ -1,0 +1,16 @@
+.git
+.github
+.dart_tool
+.idea
+build
+android
+ios
+windows
+linux
+macos
+test
+docs
+.env
+.env.*
+!.env.example.json
+Critical_Decision_Making_12_Angry_Men*
