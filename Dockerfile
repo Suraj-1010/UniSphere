@@ -7,8 +7,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /sdks/flutter
 ENV PATH="/sdks/flutter/bin:/sdks/flutter/bin/cache/dart-sdk/bin:${PATH}"
+ENV TAR_OPTIONS="--no-same-owner"
 
-RUN flutter config --no-analytics --enable-web && flutter precache --web
+RUN flutter config --no-analytics --enable-web && flutter precache --web --no-android --no-ios --no-linux --no-macos --no-windows
 
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
