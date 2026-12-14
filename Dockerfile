@@ -1,7 +1,14 @@
-# Stage 1: Compile the UniSphere Flutter Web production bundle
-FROM ghcr.io/cirruslabs/flutter:stable AS flutter-builder
+# Stage 1: Compile the UniSphere Flutter Web production bundle using official Flutter stable
+FROM debian:bookworm-slim AS flutter-builder
 
-RUN flutter config --no-analytics && flutter channel stable && flutter upgrade --force
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl git unzip xz-utils ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /sdks/flutter
+ENV PATH="/sdks/flutter/bin:/sdks/flutter/bin/cache/dart-sdk/bin:${PATH}"
+
+RUN flutter config --no-analytics --enable-web && flutter precache --web
 
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
