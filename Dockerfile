@@ -1,6 +1,8 @@
 # Stage 1: Compile the UniSphere Flutter Web production bundle
 FROM ghcr.io/cirruslabs/flutter:stable AS flutter-builder
 
+RUN flutter config --no-analytics && flutter upgrade --force
+
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
 RUN flutter pub get
