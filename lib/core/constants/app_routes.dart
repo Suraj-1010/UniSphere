@@ -12,6 +12,25 @@ abstract final class AppRoutes {
   static const String chatThread = '/messages/:conversationId';
   static const String profile = '/profile';
 
+  // UniSphere 2.0 social & tools
+  static const String bites = '/bites';
+  static const String spaces = '/spaces';
+  static const String spaceDetail = '/spaces/:spaceId';
+  static const String events = '/events';
+  static const String eventDetail = '/events/:eventId';
+  static const String storyViewer = '/stories/:authorId';
+  static const String person = '/people/:userId';
+  static const String search = '/search';
+  static const String gpa = '/gpa';
+  static const String streaks = '/streaks';
+
+  static String spacePath(String spaceId) => '/spaces/$spaceId';
+  static String eventPath(String eventId) => '/events/$eventId';
+  static String storyPath(String authorId) => '/stories/$authorId';
+  static String personPath(String userId) => '/people/$userId';
+  static String searchPath(String query) =>
+      '/search?q=${Uri.encodeQueryComponent(query)}';
+
   static String courseDetailPath(String courseId) =>
       '/academic/course/$courseId';
   static String communityPostPath(String postId) => '/community/post/$postId';
@@ -72,4 +91,14 @@ abstract final class AppRoutes {
   static const String aiAssistantName = 'ai-assistant';
   static const String notificationsName = 'notifications';
   static const String settingsName = 'settings';
+  static const String bitesName = 'bites';
+  static const String spacesName = 'spaces';
+  static const String spaceDetailName = 'space-detail';
+  static const String eventsName = 'events';
+  static const String eventDetailName = 'event-detail';
+  static const String storyViewerName = 'story-viewer';
+  static const String personName = 'person';
+  static const String searchName = 'search';
+  static const String gpaName = 'gpa';
+  static const String streaksName = 'streaks';
 }

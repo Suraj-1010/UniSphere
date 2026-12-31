@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unisphere/app/app.dart';
+import 'package:unisphere/app/frame/app_frame.dart';
 import 'package:unisphere/app/theme/app_colors.dart';
+import 'package:unisphere/app/theme/app_theme.dart';
 import 'package:unisphere/core/services/preferences_service.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
 import 'package:unisphere/core/widgets/unisphere_logo.dart';
 import 'package:unisphere/features/community/presentation/screens/messaging_screens.dart';
+import 'package:unisphere/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/dashboard_greeting_header.dart';
 
 Future<Widget> _createTestApp() async {
@@ -157,16 +160,18 @@ void main() {
     );
 
     testWidgets(
-      '768x1024 tablet renders 3-column Quick Access, 70px nav, and side-by-side study/attendance',
+      '768x1024 tablet renders 3-column Quick Access, a side rail, and side-by-side study/attendance',
       (WidgetTester tester) async {
         _configureViewport(tester, const Size(768, 1024));
         await tester.pumpWidget(await _createTestApp());
         await tester.pumpAndSettle();
 
-        final NavigationBar navBar = tester.widget<NavigationBar>(
-          find.byType(NavigationBar),
+        // The rail replaces the bottom bar from 600px up.
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(
+          tester.getTopLeft(find.byType(DashboardScreen)).dx,
+          equals(AppFrame.railWidth),
         );
-        expect(navBar.height, equals(70));
 
         expect(_currentQuickAccessCrossAxisCount(tester), equals(3));
         final Icon walletIcon = tester.widget<Icon>(
@@ -174,7 +179,12 @@ void main() {
         );
         expect(walletIcon.size, equals(22));
 
-        final Finder scrollable = find.byType(Scrollable).first;
+        final Finder scrollable = find
+            .descendant(
+              of: find.byType(DashboardScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first;
         await tester.scrollUntilVisible(
           find.text('Overall Attendance'),
           200,
@@ -276,5 +286,30 @@ void main() {
         );
       },
     );
+  });
+
+  testWidgets('icon buttons stay visible in both themes', (
+    WidgetTester tester,
+  ) async {
+    for (final ThemeData theme in <ThemeData>[
+      AppTheme.lightTheme,
+      AppTheme.darkTheme,
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final Color icon = IconTheme.of(
+        tester.element(find.byIcon(Icons.search)),
+      ).color!;
+      final double a = icon.computeLuminance() + 0.05;
+      final double b = theme.scaffoldBackgroundColor.computeLuminance() + 0.05;
+      expect(a > b ? a / b : b / a, greaterThan(4.5));
+    }
   });
 }

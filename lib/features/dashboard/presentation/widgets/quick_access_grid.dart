@@ -52,10 +52,10 @@ class QuickAccessGrid extends StatelessWidget {
       accentColor: AppColors.warning,
     ),
     ModuleShortcut(
-      title: 'Settings',
-      subtitle: 'Theme & currency',
-      route: AppRoutes.settings,
-      icon: Icons.tune_rounded,
+      title: 'GPA Calculator',
+      subtitle: 'Plan your grades',
+      route: AppRoutes.gpa,
+      icon: Icons.calculate_rounded,
       accentColor: AppColors.info,
     ),
   ];
@@ -144,7 +144,10 @@ class _ShortcutTile extends StatelessWidget {
             ),
             child: Icon(
               shortcut.icon,
-              color: shortcut.accentColor,
+              color: AppColors.readableAccent(
+                shortcut.accentColor,
+                Theme.of(context).brightness,
+              ),
               size: iconSize,
             ),
           ),

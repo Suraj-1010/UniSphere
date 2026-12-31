@@ -8,6 +8,7 @@ import 'package:unisphere/core/widgets/unisphere_loading_indicator.dart';
 import 'package:unisphere/features/dashboard/domain/entities/dashboard_overview.dart';
 import 'package:unisphere/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/backend_status_banner.dart';
+import 'package:unisphere/features/dashboard/presentation/widgets/campus_pulse.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/dashboard_greeting_header.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/quick_access_grid.dart';
 import 'package:unisphere/features/dashboard/presentation/widgets/study_and_attendance_row.dart';
@@ -64,18 +65,7 @@ class DashboardScreen extends ConsumerWidget {
                         isAuthenticated: overview.isAuthenticated,
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      const QuickAccessGrid(),
-                      const SizedBox(height: AppSpacing.lg),
-                      StudyAndAttendanceRow(overview: overview),
-                      const SizedBox(height: AppSpacing.lg),
-                      TodayScheduleCard(classes: overview.todaysClasses),
-                      const SizedBox(height: AppSpacing.lg),
-                      UpcomingDeadlinesCard(
-                        assignments: overview.upcomingAssignments,
-                        examinations: overview.upcomingExaminations,
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      WalletSnapshotCard(overview: overview),
+                      ..._sections(context, overview),
                     ],
                   ),
                 ),
@@ -85,5 +75,58 @@ class DashboardScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// One column on phones and tablets, two where there is room for both.
+  static List<Widget> _sections(
+    BuildContext context,
+    DashboardOverview overview,
+  ) {
+    const Widget gap = SizedBox(height: AppSpacing.lg);
+    const Widget shortcuts = QuickAccessGrid();
+    const Widget pulse = CampusPulse();
+    final Widget progress = StudyAndAttendanceRow(overview: overview);
+    final Widget schedule = TodayScheduleCard(classes: overview.todaysClasses);
+    final Widget deadlines = UpcomingDeadlinesCard(
+      assignments: overview.upcomingAssignments,
+      examinations: overview.upcomingExaminations,
+    );
+    final Widget wallet = WalletSnapshotCard(overview: overview);
+
+    if (ResponsiveLayout.screenWidthOf(context) < 1000) {
+      return <Widget>[
+        shortcuts,
+        gap,
+        pulse,
+        gap,
+        progress,
+        gap,
+        schedule,
+        gap,
+        deadlines,
+        gap,
+        wallet,
+      ];
+    }
+    return <Widget>[
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            flex: 3,
+            child: Column(
+              children: <Widget>[shortcuts, gap, progress, gap, schedule],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            flex: 2,
+            child: Column(
+              children: <Widget>[pulse, gap, deadlines, gap, wallet],
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 }

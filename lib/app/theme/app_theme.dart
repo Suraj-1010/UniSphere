@@ -11,15 +11,15 @@ abstract final class AppTheme {
       brightness: Brightness.light,
       primary: AppColors.primaryIndigo,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFE0E7FF),
-      onPrimaryContainer: Color(0xFF1E1B4B),
+      primaryContainer: Color(0xFFE2E7FF),
+      onPrimaryContainer: Color(0xFF17227A),
       secondary: AppColors.primaryBlue,
       onSecondary: Colors.white,
       secondaryContainer: Color(0xFFDBEAFE),
       onSecondaryContainer: Color(0xFF1E3A8A),
       tertiary: AppColors.accentPurple,
       onTertiary: Colors.white,
-      tertiaryContainer: Color(0xFFEDE9FE),
+      tertiaryContainer: Color(0xFFEDE6FF),
       onTertiaryContainer: Color(0xFF2E1065),
       error: AppColors.error,
       onError: Colors.white,
@@ -93,10 +93,9 @@ abstract final class AppTheme {
     final double iconSize = AppTypography.responsiveIconSizeForWidth(
       viewportWidth,
     );
-    if (textScale == 1.0 && iconSize == 24) {
-      return base;
-    }
-
+    // No shortcut for "nothing to scale": styles read from a live theme differ
+    // subtly from raw ones, and animating between the two while a window is
+    // being resized is an error.
     final ColorScheme colorScheme = base.colorScheme;
     final TextTheme scaledTextTheme = AppTypography.scaleTextTheme(
       base.textTheme,
@@ -133,7 +132,7 @@ abstract final class AppTheme {
             fontSize: 12 * textScale,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected
-                ? colorScheme.primary
+                ? colorScheme.onSurface
                 : colorScheme.onSurfaceVariant,
           );
         }),
@@ -144,7 +143,7 @@ abstract final class AppTheme {
           return IconThemeData(
             size: iconSize,
             color: selected
-                ? colorScheme.primary
+                ? AppColors.onMarker
                 : colorScheme.onSurfaceVariant,
           );
         }),
@@ -162,7 +161,10 @@ abstract final class AppTheme {
       applyElevationOverlayColor: false,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBackground,
+      fontFamily: AppTypography.textFamily,
       textTheme: textTheme,
+      splashFactory: InkSparkle.splashFactory,
+      // This colour also reaches icon buttons, so filled ones set their own.
       iconTheme: IconThemeData(
         color: colorScheme.onSurface,
         size: 24,
@@ -219,7 +221,67 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         surfaceTintColor: Colors.transparent,
+        backgroundColor: colorScheme.surface,
+        selectedColor: colorScheme.onSurface,
+        checkmarkColor: colorScheme.surface,
+        showCheckmark: false,
         side: BorderSide(color: colorScheme.outline),
+        shape: const StadiumBorder(),
+        // Only the colour depends on state: chips merge this style before
+        // resolving it, which would drop everything else.
+        labelStyle: TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: WidgetStateColor.resolveWith(
+            (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                ? colorScheme.surface
+                : colorScheme.onSurface,
+          ),
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.surface,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 2,
+        highlightElevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        ),
+        extendedTextStyle: const TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: colorScheme.onSurface,
+        unselectedLabelColor: colorScheme.onSurfaceVariant,
+        dividerColor: colorScheme.outline,
+        indicatorSize: TabBarIndicatorSize.label,
+        indicator: UnderlineTabIndicator(
+          borderRadius: BorderRadius.circular(3),
+          borderSide: BorderSide(color: colorScheme.primary, width: 3),
+        ),
+        labelStyle: const TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      tooltipTheme: const TooltipThemeData(
+        waitDuration: Duration(milliseconds: 400),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: colorScheme.surface,
@@ -233,7 +295,7 @@ abstract final class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: colorScheme.primaryContainer,
+        indicatorColor: AppColors.marker,
         height: 70,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
@@ -244,7 +306,7 @@ abstract final class AppTheme {
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected
-                ? colorScheme.primary
+                ? colorScheme.onSurface
                 : colorScheme.onSurfaceVariant,
           );
         }),
@@ -255,7 +317,7 @@ abstract final class AppTheme {
           return IconThemeData(
             size: 24,
             color: selected
-                ? colorScheme.primary
+                ? AppColors.onMarker
                 : colorScheme.onSurfaceVariant,
           );
         }),
@@ -263,6 +325,7 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surface,
+        hintStyle: textTheme.bodyMedium,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,

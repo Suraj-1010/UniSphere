@@ -15,6 +15,7 @@ Follow these steps to connect your own Supabase PostgreSQL backend to UniSphere 
 ## 2. Apply Database Schema, Triggers, Storage & RLS
 1. Open **SQL Editor** in the Supabase Dashboard.
 2. Paste and run [20261130000001_phase2_auth_and_profiles.sql](../supabase/migrations/20261130000001_phase2_auth_and_profiles.sql).
+   - This guide covers sign-in only. For every feature, run [full_setup.sql](../supabase/full_setup.sql) instead, or all files in `supabase/migrations` in order.
 3. *(Optional)* Paste and run [seed.sql](../supabase/seed.sql) to populate starter international universities (students can also type any custom university name).
 
 ---

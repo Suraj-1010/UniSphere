@@ -10,12 +10,14 @@ class UniSphereErrorState extends StatelessWidget {
     required this.title,
     required this.message,
     this.onRetry,
+    this.retryLabel = 'Try Again',
     super.key,
   });
 
   final String title;
   final String message;
   final VoidCallback? onRetry;
+  final String retryLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,7 @@ class UniSphereErrorState extends StatelessWidget {
               if (onRetry != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
                 UniSphereButton(
-                  label: 'Try Again',
+                  label: retryLabel,
                   icon: Icons.refresh_rounded,
                   onPressed: onRetry,
                 ),

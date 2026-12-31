@@ -159,7 +159,10 @@ class _StudyProgressCard extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.timer_outlined,
-                  color: AppColors.primaryIndigo,
+                  color: AppColors.readableAccent(
+                    AppColors.primaryIndigo,
+                    scheme.brightness,
+                  ),
                   size: iconSize,
                 ),
               ),
@@ -258,7 +261,10 @@ class _AttendanceSummaryCard extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.fact_check_outlined,
-                  color: AppColors.success,
+                  color: AppColors.readableAccent(
+                    AppColors.success,
+                    scheme.brightness,
+                  ),
                   size: iconSize,
                 ),
               ),

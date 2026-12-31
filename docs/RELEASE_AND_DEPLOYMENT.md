@@ -10,7 +10,7 @@ This guide covers the Phase 9 security verification audit, Supabase PostgreSQL +
 | :--- | :--- | :--- |
 | **Zero Client-Side Secret Keys** | Verified | `lib/` and `.env.example.json` contain zero Gemini, OpenRouter, or Supabase `service_role` keys. AI requests execute exclusively via `supabase/functions/ai-assistant/index.ts` where `GEMINI_API_KEY` resides in encrypted Supabase Edge secrets. |
 | **Encrypted Transport (HTTPS)** | Verified | `EnvironmentConfig.isSecureEndpointUrl` rejects cleartext `http://` production URLs, and `android:usesCleartextTraffic="false"` is enforced in `android/app/src/main/AndroidManifest.xml`. |
-| **Row Level Security (RLS)** | Verified | Enabled on every user-data table across all 7 SQL migrations (`profiles`, `courses`, `schedules`, `assignments`, `attendance`, `notes`, `study_sessions`, `flashcards`, `quizzes`, `quiz_questions`, `quiz_attempts`, `expenses`, `budgets`, `student_directory`, `skills`, `skill_requests`, `marketplace_listings`, `marketplace_favorites`, `conversations`, `messages`, `community_posts`, `comments`, `user_blocks`, `content_reports`, `ai_usage_logs`, `notifications`). |
+| **Row Level Security (RLS)** | Verified | Enabled on every user-data table across all SQL migrations (`profiles`, `courses`, `schedules`, `assignments`, `attendance`, `notes`, `study_sessions`, `flashcards`, `quizzes`, `quiz_questions`, `quiz_attempts`, `expenses`, `budgets`, `student_directory`, `skills`, `skill_requests`, `marketplace_listings`, `marketplace_favorites`, `conversations`, `messages`, `community_posts`, `comments`, `user_blocks`, `content_reports`, `ai_usage_logs`, `notifications`). |
 | **Financial & Personal Privacy** | Verified | `expenses` and `budgets` use strict owner-only RLS (`auth.uid() = user_id`). Public peer discovery uses `student_directory` (synced by database trigger without exposing student email addresses). |
 | **Moderation & Anti-Spam** | Verified | `SpamProtectionGuard` blocks rapid message/post floods and link spam; `user_blocks` and `content_reports` let students block abusive peers and report posts, comments, listings, or profiles across Community, Marketplace, and Skill Exchange. |
 | **Marketplace Payment Safety** | Verified | No raw card collection or unverified payment gateway exists; transactions coordinate campus pickup via direct messaging with explicit safety notices. |
@@ -29,7 +29,9 @@ Run the SQL migrations in exact chronological order in your Supabase project (vi
 5. `supabase/migrations/20261130000005_phase6_social_features.sql`
 6. `supabase/migrations/20261130000006_phase7_ai_assistant.sql`
 7. `supabase/migrations/20261130000007_phase8_notifications_and_sync.sql`
-8. Optional university directory seed: `supabase/seed.sql`
+8. `supabase/migrations/20261210000008_phase10_student_teacher_chat.sql`
+9. `supabase/migrations/20261231000009_social_2_0.sql` (run it before deploying the 2.0 app)
+10. Optional university directory seed: `supabase/seed.sql`
 
 ### Deploy the Secured AI Assistant Edge Function
 

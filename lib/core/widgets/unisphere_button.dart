@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:unisphere/app/theme/app_colors.dart';
 import 'package:unisphere/app/theme/app_spacing.dart';
 
 enum UniSphereButtonVariant { primary, secondary, outlined, destructive }
 
-/// Accessible, branded button supporting primary gradient, tonal, outlined,
+/// Accessible, branded button supporting primary, tonal, outlined,
 /// and destructive styles with built-in loading state.
 class UniSphereButton extends StatelessWidget {
   const UniSphereButton({
@@ -71,8 +70,7 @@ class UniSphereButton extends StatelessWidget {
     if (variant == UniSphereButtonVariant.primary) {
       button = DecoratedBox(
         decoration: BoxDecoration(
-          gradient: enabled ? AppColors.heroGradient : null,
-          color: enabled ? null : scheme.surfaceContainerHighest,
+          color: enabled ? scheme.primary : scheme.surfaceContainerHighest,
           borderRadius: borderRadius,
         ),
         child: Material(
@@ -142,7 +140,7 @@ class UniSphereButton extends StatelessWidget {
       return scheme.onSurfaceVariant;
     }
     return switch (variant) {
-      UniSphereButtonVariant.primary => Colors.white,
+      UniSphereButtonVariant.primary => scheme.onPrimary,
       UniSphereButtonVariant.secondary => scheme.onPrimaryContainer,
       UniSphereButtonVariant.outlined => scheme.onSurface,
       UniSphereButtonVariant.destructive => scheme.onError,

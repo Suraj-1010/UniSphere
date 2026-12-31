@@ -384,6 +384,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       IconButton.filled(
+                        style: IconButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        ),
                         tooltip: 'Send prompt',
                         onPressed: chat.isLoading ? null : () => _submit(),
                         icon: const Icon(Icons.send_rounded),

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -143,17 +146,85 @@ class CommunityPostsNotifier extends AsyncNotifier<List<CommunityPostEntity>> {
     return saved;
   }
 
-  Future<void> toggleLike(String postId) async {
-    await ref.read(communityRepositoryProvider).toggleLikePost(postId);
+  String get _me => ref.read(communityRepositoryProvider).activeUserId;
+
+  /// Shows [change] at once, then saves it. Puts the old state back if saving
+  /// fails, and lets the caller report the error.
+  Future<void> _optimistic(
+    String postId,
+    CommunityPostEntity Function(CommunityPostEntity post) change,
+    Future<CommunityPostEntity> Function(CommunityRepository repo) save,
+  ) async {
+    final List<CommunityPostEntity> before = state.value ?? await future;
+    void show(CommunityPostEntity Function(CommunityPostEntity p) update) {
+      state = AsyncData<List<CommunityPostEntity>>(<CommunityPostEntity>[
+        for (final CommunityPostEntity p
+            in state.value ?? const <CommunityPostEntity>[])
+          if (p.id == postId) update(p) else p,
+      ]);
+    }
+
+    show(change);
+    try {
+      final CommunityPostEntity saved = await save(
+        ref.read(communityRepositoryProvider),
+      );
+      if (!ref.mounted) {
+        return;
+      }
+      show((_) => saved);
+      ref.invalidate(_olderPostProvider(postId));
+    } on Object {
+      if (ref.mounted) {
+        for (final CommunityPostEntity old in before) {
+          if (old.id == postId) {
+            show((_) => old);
+          }
+        }
+      }
+      rethrow;
+    }
+  }
+
+  /// Tapping the reaction I already have removes it.
+  Future<void> react(CommunityPostEntity post, PostReaction reaction) {
+    final PostReaction? next = post.reactionOf(_me) == reaction
+        ? null
+        : reaction;
+    return _optimistic(
+      post.id,
+      (CommunityPostEntity p) => p.withReaction(_me, next),
+      (CommunityRepository repo) => repo.reactToPost(post.id, next),
+    );
+  }
+
+  Future<void> vote(String postId, int option) => _optimistic(
+        postId,
+        (CommunityPostEntity p) => p.withVote(_me, option),
+        (CommunityRepository repo) => repo.voteOnPoll(postId, option),
+      );
+
+  Future<void> toggleSave(String postId) => _optimistic(
+        postId,
+        (CommunityPostEntity p) => p.withSaveToggled(_me),
+        (CommunityRepository repo) => repo.toggleSavePost(postId),
+      );
+
+  Future<void> acceptAnswer(String postId, String? commentId) async {
+    await ref
+        .read(communityRepositoryProvider)
+        .acceptAnswer(postId, commentId);
+    await refresh();
+  }
+
+  Future<void> refresh() async {
     ref.invalidateSelf();
     await future;
   }
 
-  Future<void> toggleSave(String postId) async {
-    await ref.read(communityRepositoryProvider).toggleSavePost(postId);
-    ref.invalidateSelf();
-    await future;
-  }
+  Future<String> uploadPhoto(Uint8List bytes, String extension) => ref
+      .read(communityRepositoryProvider)
+      .uploadPhoto(bytes, extension: extension);
 
   Future<void> deletePost(String postId) async {
     await ref.read(communityRepositoryProvider).deletePost(postId);
@@ -167,6 +238,39 @@ communityPostsProvider =
     AsyncNotifierProvider<CommunityPostsNotifier, List<CommunityPostEntity>>(
       CommunityPostsNotifier.new,
     );
+
+/// A post the feed no longer holds, e.g. opened from an old link.
+final _olderPostProvider = FutureProvider.autoDispose
+    .family<CommunityPostEntity?, String>((Ref ref, String postId) {
+      return ref.watch(communityRepositoryProvider).fetchPost(postId);
+    });
+
+/// Any post by id, from the feed when it is there. Hidden for blocked authors.
+final postByIdProvider = Provider.autoDispose
+    .family<AsyncValue<CommunityPostEntity?>, String>((
+      Ref ref,
+      String postId,
+    ) {
+      final AsyncValue<List<CommunityPostEntity>> feed = ref.watch(
+        communityPostsProvider,
+      );
+      for (final CommunityPostEntity p
+          in feed.value ?? const <CommunityPostEntity>[]) {
+        if (p.id == postId) {
+          return AsyncData<CommunityPostEntity?>(p);
+        }
+      }
+      if (!feed.hasValue && feed.isLoading) {
+        return const AsyncLoading<CommunityPostEntity?>();
+      }
+      final Set<String> blocked = ref.watch(blockedUserIdsProvider);
+      return ref
+          .watch(_olderPostProvider(postId))
+          .whenData(
+            (CommunityPostEntity? p) =>
+                p == null || blocked.contains(p.authorId) ? null : p,
+          );
+    });
 
 final postCommentsProvider = FutureProvider.autoDispose
     .family<List<CommunityCommentEntity>, String>((
@@ -185,9 +289,22 @@ final postCommentsProvider = FutureProvider.autoDispose
 // ---------------------------------------------------------------------------
 // Direct Conversations & Messages
 // ---------------------------------------------------------------------------
+/// Ticks whenever the server reports a new, edited or read message, so the
+/// inbox and any open thread reload. Never ticks offline.
+final StreamProvider<int> _messageChangesProvider = StreamProvider<int>((
+  Ref ref,
+) {
+  int ticks = 0;
+  return ref
+      .watch(communityRepositoryProvider)
+      .watchMessages()
+      .map((_) => ++ticks);
+});
+
 class ConversationsNotifier extends AsyncNotifier<List<ConversationEntity>> {
   @override
   Future<List<ConversationEntity>> build() async {
+    ref.watch(_messageChangesProvider);
     final Set<String> blockedIds = ref.watch(blockedUserIdsProvider);
     final String myId = ref.watch(communityRepositoryProvider).activeUserId;
     final List<ConversationEntity> all = await ref
@@ -229,14 +346,34 @@ class ConversationsNotifier extends AsyncNotifier<List<ConversationEntity>> {
   Future<ChatMessageEntity> sendMessage({
     required String conversationId,
     required String body,
+    String? replyToId,
+    String? imageUrl,
+    String? sharedPostId,
   }) async {
     final ChatMessageEntity sent = await ref
         .read(communityRepositoryProvider)
-        .sendMessage(conversationId: conversationId, body: body);
+        .sendMessage(
+          conversationId: conversationId,
+          body: body,
+          replyToId: replyToId,
+          imageUrl: imageUrl,
+          sharedPostId: sharedPostId,
+        );
     ref.invalidateSelf();
     ref.invalidate(chatMessagesProvider(conversationId));
     await future;
     return sent;
+  }
+
+  Future<void> markRead(ConversationEntity conversation) async {
+    final CommunityRepository repo = ref.read(communityRepositoryProvider);
+    if (!conversation.isUnreadFor(repo.activeUserId)) {
+      return;
+    }
+    await repo.markConversationRead(conversation.id);
+    if (ref.mounted) {
+      ref.invalidateSelf();
+    }
   }
 }
 
@@ -251,7 +388,17 @@ final chatMessagesProvider = FutureProvider.autoDispose
       Ref ref,
       String conversationId,
     ) async {
+      ref.watch(_messageChangesProvider);
       return ref
           .watch(communityRepositoryProvider)
           .fetchMessages(conversationId);
     });
+
+/// How many chats have something new, for the navigation badge.
+final Provider<int> unreadConversationCountProvider = Provider<int>((Ref ref) {
+  final String me = ref.watch(communityRepositoryProvider).activeUserId;
+  return (ref.watch(conversationsProvider).value ??
+          const <ConversationEntity>[])
+      .where((ConversationEntity c) => c.isUnreadFor(me))
+      .length;
+});

@@ -1,3 +1,5 @@
+import 'package:unisphere/core/utils/json_maps.dart';
+
 /// Shared domain models for Direct Messaging (`conversations`, `messages`),
 /// Campus Roles (`student`, `teacher`), Directory Members, and Trust & Safety
 /// Moderation (`user_blocks`, `content_reports`).
@@ -116,6 +118,9 @@ class ConversationEntity {
     this.contextType = ConversationContextType.direct,
     this.contextTitle,
     this.lastMessagePreview,
+    this.lastMessageAt,
+    this.lastMessageSenderId,
+    this.lastRead = const <String, DateTime>{},
   });
 
   final String id;
@@ -132,7 +137,32 @@ class ConversationEntity {
   final ConversationContextType contextType;
   final String? contextTitle;
   final String? lastMessagePreview;
+  final DateTime? lastMessageAt;
+  final String? lastMessageSenderId;
+
+  /// When each participant last opened this conversation.
+  final Map<String, DateTime> lastRead;
   final DateTime updatedAt;
+
+  /// Time to sort and label the inbox by.
+  DateTime get activityAt => lastMessageAt ?? updatedAt;
+
+  bool isUnreadFor(String myUserId) {
+    final DateTime? at = lastMessageAt;
+    if (at == null ||
+        lastMessageSenderId == null ||
+        lastMessageSenderId == myUserId) {
+      return false;
+    }
+    final DateTime? read = lastRead[myUserId];
+    return read == null || read.isBefore(at);
+  }
+
+  /// Whether the peer has opened the chat since [message] was sent.
+  bool isSeenByPeer(ChatMessageEntity message, String myUserId) {
+    final DateTime? read = lastRead[peerIdFor(myUserId)];
+    return read != null && !read.isBefore(message.createdAt);
+  }
 
   String peerIdFor(String myUserId) =>
       participantOneId == myUserId ? participantTwoId : participantOneId;
@@ -165,6 +195,9 @@ class ConversationEntity {
     String? participantTwoDepartment,
     bool clearParticipantTwoDepartment = false,
     String? lastMessagePreview,
+    DateTime? lastMessageAt,
+    String? lastMessageSenderId,
+    Map<String, DateTime>? lastRead,
     DateTime? updatedAt,
   }) {
     return ConversationEntity(
@@ -190,6 +223,9 @@ class ConversationEntity {
       contextType: contextType,
       contextTitle: contextTitle,
       lastMessagePreview: lastMessagePreview ?? this.lastMessagePreview,
+      lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      lastMessageSenderId: lastMessageSenderId ?? this.lastMessageSenderId,
+      lastRead: lastRead ?? this.lastRead,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -217,6 +253,12 @@ class ConversationEntity {
         'context_type': contextType.dbValue,
         'context_title': contextTitle,
         'last_message_preview': lastMessagePreview,
+        'last_message_at': lastMessageAt?.toUtc().toIso8601String(),
+        'last_message_sender_id': lastMessageSenderId,
+        'last_read': lastRead.map(
+          (String k, DateTime v) =>
+              MapEntry<String, String>(k, v.toUtc().toIso8601String()),
+        ),
         'updated_at': updatedAt.toUtc().toIso8601String(),
       };
 
@@ -252,6 +294,9 @@ class ConversationEntity {
       ),
       contextTitle: json['context_title'] as String?,
       lastMessagePreview: json['last_message_preview'] as String?,
+      lastMessageAt: JsonMaps.date(json['last_message_at']),
+      lastMessageSenderId: json['last_message_sender_id'] as String?,
+      lastRead: JsonMaps.dates(json['last_read']),
       updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
     );
   }
@@ -268,6 +313,12 @@ class ChatMessageEntity {
     this.senderRole = CampusRole.student,
     this.senderStudentId,
     this.senderDepartment,
+    this.replyToId,
+    this.imageUrl,
+    this.sharedPostId,
+    this.reactions = const <String, String>{},
+    this.editedAt,
+    this.deletedAt,
   });
 
   final String id;
@@ -280,7 +331,83 @@ class ChatMessageEntity {
   final String body;
   final DateTime createdAt;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
+  /// Message this one answers.
+  final String? replyToId;
+  final String? imageUrl;
+
+  /// Community post attached through "Share to chat".
+  final String? sharedPostId;
+
+  /// Emoji by user id; one per person.
+  final Map<String, String> reactions;
+  final DateTime? editedAt;
+  final DateTime? deletedAt;
+
+  bool get isDeleted => deletedAt != null;
+  bool get isEdited => editedAt != null && !isDeleted;
+
+  /// One-line summary for reply quotes and inbox rows.
+  String get preview {
+    if (isDeleted) {
+      return 'Message deleted';
+    }
+    if (body.trim().isNotEmpty) {
+      return body.trim();
+    }
+    return imageUrl != null ? 'Sent a photo' : 'Shared a post';
+  }
+
+  ChatMessageEntity copyWith({
+    String? body,
+    Map<String, String>? reactions,
+    DateTime? editedAt,
+  }) {
+    return ChatMessageEntity(
+      id: id,
+      conversationId: conversationId,
+      senderId: senderId,
+      senderName: senderName,
+      senderRole: senderRole,
+      senderStudentId: senderStudentId,
+      senderDepartment: senderDepartment,
+      body: body ?? this.body,
+      createdAt: createdAt,
+      replyToId: replyToId,
+      imageUrl: imageUrl,
+      sharedPostId: sharedPostId,
+      reactions: reactions ?? this.reactions,
+      editedAt: editedAt ?? this.editedAt,
+      deletedAt: deletedAt,
+    );
+  }
+
+  ChatMessageEntity withReaction(String userId, String? emoji) {
+    final Map<String, String> next = Map<String, String>.of(reactions)
+      ..remove(userId);
+    if (emoji != null) {
+      next[userId] = emoji;
+    }
+    return copyWith(reactions: next);
+  }
+
+  /// The tombstone that replaces a deleted message.
+  ChatMessageEntity asDeleted(DateTime at) {
+    return ChatMessageEntity(
+      id: id,
+      conversationId: conversationId,
+      senderId: senderId,
+      senderName: senderName,
+      senderRole: senderRole,
+      senderStudentId: senderStudentId,
+      senderDepartment: senderDepartment,
+      body: '',
+      createdAt: createdAt,
+      deletedAt: at,
+    );
+  }
+
+  /// The columns a sender may write; the server owns the rest.
+  Map<String, dynamic> toInsertJson() => <String, dynamic>{
         'id': id,
         'conversation_id': conversationId,
         'sender_id': senderId,
@@ -289,7 +416,17 @@ class ChatMessageEntity {
         'sender_student_id': senderRole.isStudent ? senderStudentId : null,
         'sender_department': senderRole.isStudent ? senderDepartment : null,
         'body': body.trim(),
+        'reply_to_id': replyToId,
+        'image_url': imageUrl,
+        'shared_post_id': sharedPostId,
         'created_at': createdAt.toUtc().toIso8601String(),
+      };
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        ...toInsertJson(),
+        'reactions': reactions,
+        'edited_at': editedAt?.toUtc().toIso8601String(),
+        'deleted_at': deletedAt?.toUtc().toIso8601String(),
       };
 
   factory ChatMessageEntity.fromJson(Map<String, dynamic> json) {
@@ -298,7 +435,9 @@ class ChatMessageEntity {
     );
     return ChatMessageEntity(
       id: json['id'] as String,
-      conversationId: json['conversation_id'] as String,
+      // Space messages share this model; there the parent is a channel.
+      conversationId:
+          (json['conversation_id'] ?? json['channel_id']) as String,
       senderId: json['sender_id'] as String,
       senderName: (json['sender_name'] as String?) ?? parsedRole.label,
       senderRole: parsedRole,
@@ -309,12 +448,28 @@ class ChatMessageEntity {
           ? (json['sender_department'] as String?)
           : null,
       body: (json['body'] as String?) ?? '',
+      replyToId: json['reply_to_id'] as String?,
+      imageUrl: json['image_url'] as String?,
+      sharedPostId: json['shared_post_id'] as String?,
+      reactions: JsonMaps.strings(json['reactions']),
+      editedAt: JsonMaps.date(json['edited_at']),
+      deletedAt: JsonMaps.date(json['deleted_at']),
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     );
   }
 }
 
-enum ReportTargetType { post, comment, listing, user }
+enum ReportTargetType {
+  post,
+  comment,
+  listing,
+  user,
+  story,
+  bite,
+  space,
+  event,
+  message,
+}
 
 class ContentReportEntity {
   const ContentReportEntity({

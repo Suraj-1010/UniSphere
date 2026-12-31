@@ -6,7 +6,22 @@ UniSphere is a complete, production-oriented cross-platform mobile student ecosy
 
 ---
 
-## Application Modules (All 10 Modules Complete)
+## New in 2.0
+
+- **New look** with bundled fonts, light and dark themes, and layouts for phones (bottom bar), tablets (side rail) and desktops (full sidebar, side-by-side chat).
+- **Community feed**: photos, polls, five reactions, reposts and quotes, hashtags and trending topics, Hot / New / Top sorting, a Following feed, threaded comments with votes, and best answers.
+- **Chat**: replies, reactions, photos, edit and delete, "Seen", unread counts and a two-pane inbox on wide screens.
+- **Share** posts, listings, events and spaces to a chat, your feed, or any other app.
+- **Stories, Bites, Spaces and Events**: 24-hour stories, swipeable study cards you can save as flashcards, group channels, and campus events with Going / Interested.
+- **GPA calculator, study streaks and badges.**
+
+> **Upgrading an existing Supabase project?** Run [`20261231000009_social_2_0.sql`](supabase/migrations/20261231000009_social_2_0.sql) **before** you deploy 2.0. The new app needs its tables, and it also stops signed-in users from editing other people's posts.
+
+The design and reasoning are in the [2.0 plan](docs/superpowers/plans/2026-12-31-unisphere-2.0.md).
+
+---
+
+## Application Modules
 
 1. **Authentication & Student Profiles** — Email/Password, Google & Apple OAuth, Email Verification, Password Recovery, Avatar Upload (`avatars` bucket), University/Course/Department onboarding, and GDPR/Store-compliant Account Deletion (`delete_own_account()`).
 2. **Personalized Student Dashboard** — Live dynamic greeting, profile summary, today's classes, upcoming deadlines & exams, weighted attendance standing, daily study goal bar, monthly wallet snapshot, unread notification badge, offline sync indicator, and quick-access hub.
@@ -30,6 +45,7 @@ lib/
   main.dart
   app/
     app.dart
+    frame/            # bottom bar, rail and sidebar
     router.dart
     theme/
   core/
@@ -47,7 +63,10 @@ lib/
     marketplace/
     skill_exchange/
     examination/
-    community/
+    community/        # feed, posts, chat
+    social/           # stories, bites, spaces, events, people, search
+    share/
+    student_tools/    # GPA, streaks
     ai_assistant/
     notifications/
     profile/
@@ -96,6 +115,11 @@ flutter test
 flutter build apk --release
 ```
 
+Database rules have their own checks. They need a local PostgreSQL you can create databases on:
+```bash
+bash supabase/tests/run.sh
+```
+
 ---
 
 ## Development Roadmap Checklist
@@ -109,3 +133,4 @@ flutter build apk --release
 - [x] **Phase 7: AI Integration** — PostgreSQL quota table (`ai_usage_logs`), secured Supabase Edge Function (`supabase/functions/ai-assistant`), context-aware academic summaries, 1-tap Study Planner import, 1-tap AI Quiz generation, rate/quota controls, and academic integrity notices.
 - [x] **Phase 8: Notifications & Offline Support** — PostgreSQL `notifications` table & RLS, OS permission & local alert service (`flutter_local_notifications`), smart class/assignment/exam reminder scanner, category notification preferences, offline cache across notes/schedules/sessions/expenses, and Last-Write-Wins timestamp conflict synchronization (`connectivity_plus`).
 - [x] **Phase 9: Testing, Security Review & Release Builds** — Comprehensive unit & widget test suite across all 10 modules, HTTPS transport & cleartext-traffic hardening, Android keystore signing support & branded splash vector, release runbooks, and verified `app-release.apk` build.
+- [x] **UniSphere 2.0** — Redesign, responsive layouts, rebuilt community and chat, sharing, stories, bites, spaces, events, GPA and streaks.

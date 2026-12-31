@@ -7,7 +7,6 @@ import 'package:unisphere/app/theme/app_spacing.dart';
 import 'package:unisphere/app/theme/theme_controller.dart';
 import 'package:unisphere/core/constants/app_constants.dart';
 import 'package:unisphere/core/constants/app_routes.dart';
-import 'package:unisphere/core/services/preferences_service.dart';
 import 'package:unisphere/core/utils/date_time_formatter.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
 import 'package:unisphere/core/widgets/unisphere_logo.dart';
@@ -36,15 +35,6 @@ class DashboardGreetingHeader extends ConsumerWidget {
   static const Color darkHeroBorderColor = Color(0xFF2B303C);
   static const Color heroActionForegroundColor = Color(0xFF111827);
 
-  int _watchActiveConversationCount(WidgetRef ref) {
-    try {
-      ref.read(preferencesServiceProvider);
-      return ref.watch(conversationsProvider).value?.length ?? 0;
-    } on Object {
-      return 0;
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final TextTheme textTheme = Theme.of(context).textTheme;
@@ -56,7 +46,7 @@ class DashboardGreetingHeader extends ConsumerWidget {
     final double emblemSize = isCompactHeader ? 34 : 42;
     final double actionIconSize = isCompactHeader ? 20 : 22;
     final double actionButtonExtent = isCompactHeader ? 36 : 40;
-    final int activeConversations = _watchActiveConversationCount(ref);
+    final int unreadChats = ref.watch(unreadConversationCountProvider);
 
     final DateTime now = DateTime.now();
     final String greeting = DateTimeFormatter.greetingForHour(now.hour);
@@ -106,8 +96,8 @@ class DashboardGreetingHeader extends ConsumerWidget {
               iconSize: actionIconSize,
               onPressed: () => context.push(AppRoutes.messages),
               icon: Badge(
-                isLabelVisible: activeConversations > 0,
-                label: Text('$activeConversations'),
+                isLabelVisible: unreadChats > 0,
+                label: Text('$unreadChats'),
                 child: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: actionIconSize,
