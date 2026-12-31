@@ -17,6 +17,7 @@ import 'package:unisphere/features/authentication/presentation/screens/register_
 import 'package:unisphere/features/authentication/presentation/screens/update_password_screen.dart';
 import 'package:unisphere/features/community/presentation/screens/community_screen.dart';
 import 'package:unisphere/features/community/presentation/screens/messaging_screens.dart';
+import 'package:unisphere/features/community/presentation/screens/post_detail_screen.dart';
 import 'package:unisphere/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:unisphere/features/examination/presentation/screens/examination_center_screen.dart';
 import 'package:unisphere/features/examination/presentation/screens/quiz_builder_screen.dart';
@@ -29,6 +30,15 @@ import 'package:unisphere/features/profile/presentation/screens/edit_profile_scr
 import 'package:unisphere/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unisphere/features/profile/presentation/screens/settings_screen.dart';
 import 'package:unisphere/features/skill_exchange/presentation/screens/skill_exchange_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/bites_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/events_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/person_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/search_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/space_detail_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/spaces_screen.dart';
+import 'package:unisphere/features/social/presentation/screens/story_viewer_screen.dart';
+import 'package:unisphere/features/student_tools/presentation/gpa_screen.dart';
+import 'package:unisphere/features/student_tools/presentation/streaks_screen.dart';
 import 'package:unisphere/features/study/presentation/screens/flashcard_study_screen.dart';
 import 'package:unisphere/features/study/presentation/screens/study_hub_screen.dart';
 import 'package:unisphere/features/wallet/presentation/screens/wallet_screen.dart';
@@ -332,6 +342,84 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
         name: AppRoutes.settingsName,
         builder: (BuildContext context, GoRouterState state) =>
             const SettingsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.bites,
+        name: AppRoutes.bitesName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const BitesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.spaces,
+        name: AppRoutes.spacesName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const SpacesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.spaceDetail,
+        name: AppRoutes.spaceDetailName,
+        builder: (BuildContext context, GoRouterState state) =>
+            SpaceDetailScreen(
+              spaceId: state.pathParameters['spaceId'] ?? '',
+            ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.events,
+        name: AppRoutes.eventsName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const EventsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.eventDetail,
+        name: AppRoutes.eventDetailName,
+        builder: (BuildContext context, GoRouterState state) =>
+            EventDetailScreen(
+              eventId: state.pathParameters['eventId'] ?? '',
+            ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.storyViewer,
+        name: AppRoutes.storyViewerName,
+        builder: (BuildContext context, GoRouterState state) =>
+            StoryViewerScreen(
+              authorId: state.pathParameters['authorId'] ?? '',
+            ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.person,
+        name: AppRoutes.personName,
+        builder: (BuildContext context, GoRouterState state) =>
+            PersonScreen(userId: state.pathParameters['userId'] ?? ''),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.search,
+        name: AppRoutes.searchName,
+        builder: (BuildContext context, GoRouterState state) =>
+            SearchScreen(
+              initialQuery: state.uri.queryParameters['q'] ?? '',
+            ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.gpa,
+        name: AppRoutes.gpaName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const GpaScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.streaks,
+        name: AppRoutes.streaksName,
+        builder: (BuildContext context, GoRouterState state) =>
+            const StreaksScreen(),
       ),
     ],
   );

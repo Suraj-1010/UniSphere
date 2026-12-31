@@ -191,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 2. Open Skill Exchange -> save My Skills -> verify Reciprocal Match
-      await tester.tap(find.widgetWithText(UniSphereButton, 'Skill Exchange'));
+      await tester.tap(find.text('Skills'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('My Skills'));
@@ -219,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 3. Open Marketplace -> Message Seller -> send buyer chat message
-      await tester.tap(find.widgetWithText(UniSphereButton, 'Marketplace'));
+      await tester.tap(find.text('Market'));
       await tester.pumpAndSettle();
       expect(find.text('Discrete Math Textbook'), findsOneWidget);
 

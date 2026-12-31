@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:unisphere/app/theme/app_colors.dart';
 import 'package:unisphere/app/theme/app_spacing.dart';
 
 /// Compact pill badge for status labels, roadmap phases, and connection tags.
@@ -17,6 +18,10 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color foreground = AppColors.readableAccent(
+      color,
+      Theme.of(context).brightness,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
@@ -31,7 +36,7 @@ class StatusBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: foreground),
             const SizedBox(width: AppSpacing.xxs),
           ],
           Flexible(
@@ -42,7 +47,7 @@ class StatusBadge extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: color,
+                color: foreground,
               ),
             ),
           ),

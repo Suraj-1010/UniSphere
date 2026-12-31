@@ -17,10 +17,18 @@ Future<Widget> _createTestApp() async {
   );
 }
 
+/// A phone, where the five tabs sit in the bottom bar.
+void _usePhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1236, 2745);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets(
     'Renders initial Dashboard, preserves scroll state, and switches all 5 tabs',
     (WidgetTester tester) async {
+      _usePhone(tester);
       await tester.pumpWidget(await _createTestApp());
       await tester.pumpAndSettle();
 
@@ -79,6 +87,7 @@ void main() {
   testWidgets(
     'Updating Settings dynamically updates Dashboard study goal and theme',
     (WidgetTester tester) async {
+      _usePhone(tester);
       await tester.pumpWidget(await _createTestApp());
       await tester.pumpAndSettle();
 

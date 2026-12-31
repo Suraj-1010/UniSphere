@@ -15,6 +15,7 @@ This guide connects **UniSphere** to:
 2. In your new project, open **SQL Editor -> New Query**.
 3. Open [supabase/full_setup.sql](../supabase/full_setup.sql), copy its entire contents, paste it into the SQL Editor, and click **Run**.
    - This creates all tables (`profiles`, `universities`, `courses`, `schedules`, `assignments`, `attendance`, `notes`, `study_sessions`, `flashcards`, `quizzes`, `quiz_questions`, `quiz_attempts`, `expenses`, `budgets`, `student_directory`, `skills`, `skill_requests`, `marketplace_listings`, `marketplace_favorites`, `conversations`, `messages`, `community_posts`, `comments`, `user_blocks`, `content_reports`, `ai_usage_logs`, `notifications`), Row Level Security policies, storage buckets (`avatars`, `marketplace`), and seed universities in one step.
+   - **Already running UniSphere 1.0?** Run only [20261231000009_social_2_0.sql](../supabase/migrations/20261231000009_social_2_0.sql) instead, and do it **before** you deploy 2.0. It keeps your data and is safe to run twice.
 4. Go to **Project Settings -> API** and copy:
    - **Project URL** (`SUPABASE_URL`, e.g. `https://xxxx.supabase.co`)
    - **Publishable / anon public key** (`SUPABASE_ANON_KEY`)
@@ -68,5 +69,6 @@ flutter build apk --release \
   --dart-define=APP_ENV=production \
   --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
   --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY \
-  --dart-define=AI_API_BASE_URL=https://YOUR_SERVICE.onrender.com/api/ai-assistant
+  --dart-define=AI_API_BASE_URL=https://YOUR_SERVICE.onrender.com/api/ai-assistant \
+  --dart-define=PUBLIC_APP_URL=https://YOUR_SERVICE.onrender.com
 ```

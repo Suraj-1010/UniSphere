@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 /// Material 3 typography scale tuned for legibility, clear visual hierarchy,
 /// and smooth proportional scaling on compact viewports.
 abstract final class AppTypography {
+  static const String displayFamily = 'Bricolage Grotesque';
+  static const String textFamily = 'Figtree';
+
   /// Returns the responsive font scale factor for a given viewport [width].
   static double responsiveScaleForWidth(double width) {
     if (width < 360) {
@@ -38,6 +41,7 @@ abstract final class AppTypography {
   }) {
     return TextTheme(
       displaySmall: TextStyle(
+        fontFamily: displayFamily,
         fontSize: 32 * scale,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.8,
@@ -45,6 +49,7 @@ abstract final class AppTypography {
         color: primary,
       ),
       headlineMedium: TextStyle(
+        fontFamily: displayFamily,
         fontSize: 26 * scale,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
@@ -52,6 +57,7 @@ abstract final class AppTypography {
         color: primary,
       ),
       headlineSmall: TextStyle(
+        fontFamily: displayFamily,
         fontSize: 22 * scale,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
@@ -59,6 +65,7 @@ abstract final class AppTypography {
         color: primary,
       ),
       titleLarge: TextStyle(
+        fontFamily: displayFamily,
         fontSize: 18 * scale,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
@@ -66,6 +73,7 @@ abstract final class AppTypography {
         color: primary,
       ),
       titleMedium: TextStyle(
+        fontFamily: textFamily,
         fontSize: 16 * scale,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
@@ -73,42 +81,49 @@ abstract final class AppTypography {
         color: primary,
       ),
       titleSmall: TextStyle(
+        fontFamily: textFamily,
         fontSize: 14 * scale,
         fontWeight: FontWeight.w600,
         height: 1.4,
         color: primary,
       ),
       bodyLarge: TextStyle(
+        fontFamily: textFamily,
         fontSize: 16 * scale,
         fontWeight: FontWeight.w400,
         height: 1.5,
         color: primary,
       ),
       bodyMedium: TextStyle(
+        fontFamily: textFamily,
         fontSize: 14 * scale,
         fontWeight: FontWeight.w400,
         height: 1.5,
         color: secondary,
       ),
       bodySmall: TextStyle(
+        fontFamily: textFamily,
         fontSize: 12 * scale,
         fontWeight: FontWeight.w500,
         height: 1.4,
         color: secondary,
       ),
       labelLarge: TextStyle(
+        fontFamily: textFamily,
         fontSize: 14 * scale,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
         color: primary,
       ),
       labelMedium: TextStyle(
+        fontFamily: textFamily,
         fontSize: 12 * scale,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.2,
         color: secondary,
       ),
       labelSmall: TextStyle(
+        fontFamily: textFamily,
         fontSize: 11 * scale,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.2,

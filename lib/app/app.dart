@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:unisphere/app/frame/app_frame.dart';
 import 'package:unisphere/app/router.dart';
 import 'package:unisphere/app/theme/app_theme.dart';
 import 'package:unisphere/app/theme/theme_controller.dart';
@@ -26,7 +27,9 @@ class UniSphereApp extends ConsumerWidget {
       routerConfig: router,
       builder: (BuildContext context, Widget? child) {
         final MediaQueryData mediaQuery = MediaQuery.of(context);
-        final double viewportWidth = MediaQuery.sizeOf(context).width;
+        final double windowWidth = MediaQuery.sizeOf(context).width;
+        final double viewportWidth =
+            windowWidth - AppFrame.navigationWidthFor(windowWidth);
         final ThemeData adaptedTheme = AppTheme.adaptForWidth(
           Theme.of(context),
           viewportWidth,
@@ -43,7 +46,10 @@ class UniSphereApp extends ConsumerWidget {
           data: mediaQuery.copyWith(textScaler: clampedTextScaler),
           child: Theme(
             data: adaptedTheme,
-            child: child ?? const SizedBox.shrink(),
+            child: AppFrame(
+              router: router,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

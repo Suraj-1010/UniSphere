@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unisphere/core/errors/app_exception.dart';
+import 'package:unisphere/core/utils/local_json_store.dart';
 import 'package:unisphere/features/community/domain/community_repository.dart';
 import 'package:unisphere/features/community/domain/entities/community_entities.dart';
 import 'package:unisphere/shared/models/social_models.dart';
@@ -89,21 +92,27 @@ class SupabaseCommunityRepository implements CommunityRepository {
   }
 
   @override
-  Future<CommunityPostEntity> createPost(CommunityPostEntity post) async {
-    SpamProtectionGuard.validateText(
-      '${post.title}\n${post.body}',
-      lastSubmissionAt: _lastSubmissionAt,
-    );
-    try {
-      final Map<String, dynamic> payload = post
-          .copyWith(isSynced: true)
-          .toJson()
-        ..remove('is_synced')
-        ..['author_id'] = activeUserId;
+  Future<CommunityPostEntity?> fetchPost(String postId) async {
+    if (!Uuid.isValidUUID(fromString: postId)) {
+      return null;
+    }
+    final Map<String, dynamic>? row = await client
+        .from('community_posts')
+        .select()
+        .eq('id', postId)
+        .maybeSingle();
+    return row == null
+        ? null
+        : CommunityPostEntity.fromJson(row, syncedOverride: true);
+  }
 
+  @override
+  Future<CommunityPostEntity> createPost(CommunityPostEntity post) async {
+    _checkPost(post, _lastSubmissionAt);
+    try {
       final Map<String, dynamic> saved = await client
           .from('community_posts')
-          .insert(payload)
+          .insert(post.toInsertJson()..['author_id'] = activeUserId)
           .select()
           .single();
       _lastSubmissionAt = DateTime.now();
@@ -111,7 +120,7 @@ class SupabaseCommunityRepository implements CommunityRepository {
     } on PostgrestException catch (e) {
       throw AppException(
         code: e.code,
-        message: 'Could not publish discussion (${e.message}).',
+        message: 'Could not publish your post (${e.message}).',
         cause: e,
       );
     }
@@ -126,56 +135,81 @@ class SupabaseCommunityRepository implements CommunityRepository {
         .eq('author_id', activeUserId);
   }
 
-  @override
-  Future<CommunityPostEntity> toggleLikePost(String postId) async {
-    final Map<String, dynamic> row = await client
-        .from('community_posts')
-        .select()
-        .eq('id', postId)
-        .single();
-    final CommunityPostEntity current = CommunityPostEntity.fromJson(
-      row,
-      syncedOverride: true,
-    );
-    final List<String> updatedLikes = List<String>.from(current.likedByUserIds);
-    if (updatedLikes.contains(activeUserId)) {
-      updatedLikes.remove(activeUserId);
-    } else {
-      updatedLikes.add(activeUserId);
+  /// Runs a function that changes only my own entry on a post.
+  Future<CommunityPostEntity> _postRpc(
+    String name,
+    Map<String, dynamic> params,
+  ) async {
+    try {
+      final Map<String, dynamic> row = await client
+          .rpc<List<Map<String, dynamic>>>(name, params: params)
+          .single();
+      return CommunityPostEntity.fromJson(row, syncedOverride: true);
+    } on PostgrestException catch (e) {
+      throw AppException(
+        code: e.code,
+        message: 'Could not update this post (${e.message}).',
+        cause: e,
+      );
     }
-    final Map<String, dynamic> saved = await client
-        .from('community_posts')
-        .update(<String, dynamic>{'liked_by_user_ids': updatedLikes})
-        .eq('id', postId)
-        .select()
-        .single();
-    return CommunityPostEntity.fromJson(saved, syncedOverride: true);
   }
 
   @override
-  Future<CommunityPostEntity> toggleSavePost(String postId) async {
-    final Map<String, dynamic> row = await client
+  Future<CommunityPostEntity> reactToPost(
+    String postId,
+    PostReaction? reaction,
+  ) {
+    return _postRpc('react_to_post', <String, dynamic>{
+      'p_post_id': postId,
+      'p_reaction': reaction?.dbValue,
+    });
+  }
+
+  @override
+  Future<CommunityPostEntity> toggleSavePost(String postId) {
+    return _postRpc('toggle_save_post', <String, dynamic>{
+      'p_post_id': postId,
+    });
+  }
+
+  @override
+  Future<CommunityPostEntity> voteOnPoll(String postId, int optionIndex) {
+    return _postRpc('vote_on_poll', <String, dynamic>{
+      'p_post_id': postId,
+      'p_option': optionIndex,
+    });
+  }
+
+  @override
+  Future<void> acceptAnswer(String postId, String? commentId) async {
+    await client
         .from('community_posts')
-        .select()
+        .update(<String, dynamic>{'accepted_comment_id': commentId})
         .eq('id', postId)
-        .single();
-    final CommunityPostEntity current = CommunityPostEntity.fromJson(
-      row,
-      syncedOverride: true,
-    );
-    final List<String> updatedSaved = List<String>.from(current.savedByUserIds);
-    if (updatedSaved.contains(activeUserId)) {
-      updatedSaved.remove(activeUserId);
-    } else {
-      updatedSaved.add(activeUserId);
+        .eq('author_id', activeUserId);
+  }
+
+  @override
+  Future<String> uploadPhoto(
+    Uint8List bytes, {
+    String extension = 'jpg',
+  }) async {
+    final String path = '$activeUserId/${_uuid.v4()}.$extension';
+    try {
+      await client.storage.from('social').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(
+              contentType: extension == 'png' ? 'image/png' : 'image/jpeg',
+            ),
+          );
+    } on StorageException catch (e) {
+      throw AppException(
+        message: 'Could not upload the photo (${e.message}).',
+        cause: e,
+      );
     }
-    final Map<String, dynamic> saved = await client
-        .from('community_posts')
-        .update(<String, dynamic>{'saved_by_user_ids': updatedSaved})
-        .eq('id', postId)
-        .select()
-        .single();
-    return CommunityPostEntity.fromJson(saved, syncedOverride: true);
+    return client.storage.from('social').getPublicUrl(path);
   }
 
   @override
@@ -199,19 +233,10 @@ class SupabaseCommunityRepository implements CommunityRepository {
     );
     final Map<String, dynamic> saved = await client
         .from('comments')
-        .insert(comment.toJson()..['author_id'] = activeUserId)
+        .insert(comment.toInsertJson()..['author_id'] = activeUserId)
         .select()
         .single();
     _lastSubmissionAt = DateTime.now();
-
-    final List<CommunityCommentEntity> all = await fetchComments(
-      comment.postId,
-    );
-    await client
-        .from('community_posts')
-        .update(<String, dynamic>{'comment_count': all.length})
-        .eq('id', comment.postId);
-
     return CommunityCommentEntity.fromJson(saved);
   }
 
@@ -225,11 +250,14 @@ class SupabaseCommunityRepository implements CommunityRepository {
         .delete()
         .eq('id', commentId)
         .eq('author_id', activeUserId);
-    final List<CommunityCommentEntity> remaining = await fetchComments(postId);
-    await client
-        .from('community_posts')
-        .update(<String, dynamic>{'comment_count': remaining.length})
-        .eq('id', postId);
+  }
+
+  @override
+  Future<void> voteOnComment(String commentId, int vote) async {
+    await client.rpc<void>('vote_on_comment', params: <String, dynamic>{
+      'p_comment_id': commentId,
+      'p_vote': vote,
+    });
   }
 
   @override
@@ -312,14 +340,11 @@ class SupabaseCommunityRepository implements CommunityRepository {
   Future<ChatMessageEntity> sendMessage({
     required String conversationId,
     required String body,
+    String? replyToId,
+    String? imageUrl,
+    String? sharedPostId,
   }) async {
-    final String trimmed = body.trim();
-    if (trimmed.isEmpty) {
-      throw const AppException(
-        code: 'empty_message',
-        message: 'Message cannot be empty.',
-      );
-    }
+    _checkMessage(body, imageUrl: imageUrl, sharedPostId: sharedPostId);
     final ChatMessageEntity msg = ChatMessageEntity(
       id: _uuid.v4(),
       conversationId: conversationId,
@@ -328,25 +353,104 @@ class SupabaseCommunityRepository implements CommunityRepository {
       senderRole: activeUserRole,
       senderStudentId: activeUserRole.isStudent ? activeUserStudentId : null,
       senderDepartment: activeUserRole.isStudent ? activeUserDepartment : null,
-      body: trimmed,
+      body: body.trim(),
+      replyToId: replyToId,
+      imageUrl: imageUrl,
+      sharedPostId: sharedPostId,
       createdAt: DateTime.now(),
     );
+    try {
+      // A trigger updates the conversation's preview and unread state.
+      final Map<String, dynamic> saved = await client
+          .from('messages')
+          .insert(msg.toInsertJson())
+          .select()
+          .single();
+      return ChatMessageEntity.fromJson(saved);
+    } on PostgrestException catch (e) {
+      throw AppException(
+        code: e.code,
+        message: e.code == '42501'
+            ? 'You can no longer message this person.'
+            : 'Message not sent (${e.message}).',
+        cause: e,
+      );
+    }
+  }
 
-    final Map<String, dynamic> saved = await client
-        .from('messages')
-        .insert(msg.toJson())
-        .select()
-        .single();
-
+  @override
+  Future<void> editMessage(String messageId, String body) async {
+    _checkMessage(body);
     await client
-        .from('conversations')
+        .from('messages')
         .update(<String, dynamic>{
-          'last_message_preview': trimmed,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'body': body.trim(),
+          'edited_at': DateTime.now().toUtc().toIso8601String(),
         })
-        .eq('id', conversationId);
+        .eq('id', messageId)
+        .eq('sender_id', activeUserId);
+  }
 
-    return ChatMessageEntity.fromJson(saved);
+  @override
+  Future<void> deleteMessage(String messageId) async {
+    await client
+        .from('messages')
+        .update(<String, dynamic>{
+          'body': '',
+          'image_url': null,
+          'shared_post_id': null,
+          'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', messageId)
+        .eq('sender_id', activeUserId);
+  }
+
+  @override
+  Future<void> reactToMessage(String messageId, String? emoji) async {
+    await client.rpc<void>('react_to_message', params: <String, dynamic>{
+      'p_message_id': messageId,
+      'p_emoji': emoji,
+    });
+  }
+
+  @override
+  Future<void> markConversationRead(String conversationId) async {
+    await client.rpc<void>('mark_conversation_read', params: <String, dynamic>{
+      'p_conversation_id': conversationId,
+    });
+  }
+
+  @override
+  Stream<void> watchMessages() {
+    late final StreamController<void> controller;
+    RealtimeChannel? channel;
+    void emit(PostgresChangePayload _) => controller.add(null);
+    controller = StreamController<void>(
+      onListen: () {
+        channel = client
+            .channel('direct-messages-$activeUserId')
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'messages',
+              callback: emit,
+            )
+            .onPostgresChanges(
+              event: PostgresChangeEvent.update,
+              schema: 'public',
+              table: 'conversations',
+              callback: emit,
+            )
+            .subscribe();
+      },
+      onCancel: () async {
+        if (channel != null) {
+          await client.removeChannel(channel!);
+        }
+        await controller.close();
+      },
+    );
+    return controller.stream;
   }
 
   @override
@@ -391,6 +495,31 @@ class SupabaseCommunityRepository implements CommunityRepository {
   }
 }
 
+/// A post needs words unless it carries photos or shares another post.
+void _checkPost(CommunityPostEntity post, DateTime? lastSubmissionAt) {
+  final String text = '${post.title}\n${post.body}'.trim();
+  final bool canBeWordless = post.photoUrls.isNotEmpty || post.isRepost;
+  SpamProtectionGuard.validateText(
+    text.length < 3 && canBeWordless ? 'photo or repost' : text,
+    lastSubmissionAt: lastSubmissionAt,
+  );
+}
+
+void _checkMessage(String body, {String? imageUrl, String? sharedPostId}) {
+  if (body.trim().isEmpty && imageUrl == null && sharedPostId == null) {
+    throw const AppException(
+      code: 'empty_message',
+      message: 'Message cannot be empty.',
+    );
+  }
+  if (body.trim().length > 2000) {
+    throw const AppException(
+      code: 'message_too_long',
+      message: 'Messages can be up to 2,000 characters.',
+    );
+  }
+}
+
 /// Local-persistence [CommunityRepository] backed by [SharedPreferences].
 class LocalCommunityRepository implements CommunityRepository {
   LocalCommunityRepository(
@@ -403,11 +532,15 @@ class LocalCommunityRepository implements CommunityRepository {
   });
 
   static const Uuid _uuid = Uuid();
-  static const String _postsKey = 'unisphere.local.community.posts';
-  static const String _commentsKey = 'unisphere.local.community.comments';
-  static const String _convKey = 'unisphere.local.social.conversations';
-  static const String _messagesKey = 'unisphere.local.social.messages';
-  static const String _directoryKey = 'unisphere.local.social.directory';
+
+  /// Photos live inside the browser or device preferences when offline.
+  static const int maxLocalPhotoBytes = 600 * 1024;
+
+  static const String postsKey = 'unisphere.local.community.posts';
+  static const String commentsKey = 'unisphere.local.community.comments';
+  static const String conversationsKey = 'unisphere.local.social.conversations';
+  static const String messagesKey = 'unisphere.local.social.messages';
+  static const String directoryKey = 'unisphere.local.social.directory';
   static const String _blocksKey = 'unisphere.local.social.blocks';
   static const String _reportsKey = 'unisphere.local.social.reports';
 
@@ -463,7 +596,7 @@ class LocalCommunityRepository implements CommunityRepository {
   @override
   Future<List<CampusDirectoryMember>> fetchCampusDirectory() async {
     final List<CampusDirectoryMember> custom = _readList(
-      _directoryKey,
+      directoryKey,
       CampusDirectoryMember.fromJson,
     );
     final Map<String, CampusDirectoryMember> byId =
@@ -479,7 +612,7 @@ class LocalCommunityRepository implements CommunityRepository {
   @override
   Future<List<CommunityPostEntity>> fetchPosts() async {
     final List<CommunityPostEntity> list = _readList(
-      _postsKey,
+      postsKey,
       (Map<String, dynamic> m) =>
           CommunityPostEntity.fromJson(m, syncedOverride: false),
     );
@@ -492,14 +625,11 @@ class LocalCommunityRepository implements CommunityRepository {
 
   @override
   Future<CommunityPostEntity> createPost(CommunityPostEntity post) async {
-    SpamProtectionGuard.validateText(
-      '${post.title}\n${post.body}',
-      lastSubmissionAt: _lastSubmissionAt,
-    );
+    _checkPost(post, _lastSubmissionAt);
     final CommunityPostEntity stored = post.copyWith(isSynced: false);
     final List<CommunityPostEntity> current = await fetchPosts();
     current.insert(0, stored);
-    await _writeList(_postsKey, current.map((e) => e.toJson()).toList());
+    await _writeList(postsKey, current.map((e) => e.toJson()).toList());
     _lastSubmissionAt = DateTime.now();
     return stored;
   }
@@ -508,56 +638,97 @@ class LocalCommunityRepository implements CommunityRepository {
   Future<void> deletePost(String postId) async {
     final List<CommunityPostEntity> current = await fetchPosts();
     current.removeWhere((CommunityPostEntity p) => p.id == postId);
-    await _writeList(_postsKey, current.map((e) => e.toJson()).toList());
+    await _writeList(postsKey, current.map((e) => e.toJson()).toList());
 
     final List<CommunityCommentEntity> comments = _readList(
-      _commentsKey,
+      commentsKey,
       CommunityCommentEntity.fromJson,
     );
     comments.removeWhere((CommunityCommentEntity c) => c.postId == postId);
-    await _writeList(_commentsKey, comments.map((e) => e.toJson()).toList());
+    await _writeList(commentsKey, comments.map((e) => e.toJson()).toList());
   }
 
   @override
-  Future<CommunityPostEntity> toggleLikePost(String postId) async {
+  Future<CommunityPostEntity?> fetchPost(String postId) async {
+    for (final CommunityPostEntity p in await fetchPosts()) {
+      if (p.id == postId) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  Future<CommunityPostEntity> _updatePost(
+    String postId,
+    CommunityPostEntity Function(CommunityPostEntity post) change,
+  ) async {
     final List<CommunityPostEntity> current = await fetchPosts();
     final int idx = current.indexWhere((p) => p.id == postId);
     if (idx < 0) {
       throw const AppException(message: 'Post not found.');
     }
-    final List<String> likes = List<String>.from(current[idx].likedByUserIds);
-    if (likes.contains(activeUserId)) {
-      likes.remove(activeUserId);
-    } else {
-      likes.add(activeUserId);
-    }
-    current[idx] = current[idx].copyWith(likedByUserIds: likes);
-    await _writeList(_postsKey, current.map((e) => e.toJson()).toList());
+    current[idx] = change(current[idx]);
+    await _writeList(postsKey, current.map((e) => e.toJson()).toList());
     return current[idx];
   }
 
   @override
-  Future<CommunityPostEntity> toggleSavePost(String postId) async {
-    final List<CommunityPostEntity> current = await fetchPosts();
-    final int idx = current.indexWhere((p) => p.id == postId);
-    if (idx < 0) {
-      throw const AppException(message: 'Post not found.');
+  Future<CommunityPostEntity> reactToPost(
+    String postId,
+    PostReaction? reaction,
+  ) {
+    return _updatePost(
+      postId,
+      (CommunityPostEntity p) => p.withReaction(activeUserId, reaction),
+    );
+  }
+
+  @override
+  Future<CommunityPostEntity> toggleSavePost(String postId) {
+    return _updatePost(
+      postId,
+      (CommunityPostEntity p) => p.withSaveToggled(activeUserId),
+    );
+  }
+
+  @override
+  Future<CommunityPostEntity> voteOnPoll(String postId, int optionIndex) {
+    return _updatePost(
+      postId,
+      (CommunityPostEntity p) => p.withVote(activeUserId, optionIndex),
+    );
+  }
+
+  @override
+  Future<void> acceptAnswer(String postId, String? commentId) async {
+    await _updatePost(
+      postId,
+      (CommunityPostEntity p) => p.copyWith(
+        acceptedCommentId: commentId,
+        clearAcceptedComment: commentId == null,
+      ),
+    );
+  }
+
+  @override
+  Future<String> uploadPhoto(
+    Uint8List bytes, {
+    String extension = 'jpg',
+  }) async {
+    if (bytes.length > maxLocalPhotoBytes) {
+      throw const AppException(
+        message:
+            'This photo is too large to keep offline. Choose a smaller one, or sign in to upload it.',
+      );
     }
-    final List<String> saved = List<String>.from(current[idx].savedByUserIds);
-    if (saved.contains(activeUserId)) {
-      saved.remove(activeUserId);
-    } else {
-      saved.add(activeUserId);
-    }
-    current[idx] = current[idx].copyWith(savedByUserIds: saved);
-    await _writeList(_postsKey, current.map((e) => e.toJson()).toList());
-    return current[idx];
+    final String mime = extension == 'png' ? 'image/png' : 'image/jpeg';
+    return 'data:$mime;base64,${base64Encode(bytes)}';
   }
 
   @override
   Future<List<CommunityCommentEntity>> fetchComments(String postId) async {
     final List<CommunityCommentEntity> all = _readList(
-      _commentsKey,
+      commentsKey,
       CommunityCommentEntity.fromJson,
     );
     final List<CommunityCommentEntity> filtered = all
@@ -580,11 +751,11 @@ class LocalCommunityRepository implements CommunityRepository {
       minCooldown: const Duration(milliseconds: 200),
     );
     final List<CommunityCommentEntity> all = _readList(
-      _commentsKey,
+      commentsKey,
       CommunityCommentEntity.fromJson,
     );
     all.add(comment);
-    await _writeList(_commentsKey, all.map((e) => e.toJson()).toList());
+    await _writeList(commentsKey, all.map((e) => e.toJson()).toList());
     _lastSubmissionAt = DateTime.now();
 
     final int countForPost = all
@@ -600,11 +771,22 @@ class LocalCommunityRepository implements CommunityRepository {
     required String commentId,
   }) async {
     final List<CommunityCommentEntity> all = _readList(
-      _commentsKey,
+      commentsKey,
       CommunityCommentEntity.fromJson,
     );
-    all.removeWhere((CommunityCommentEntity c) => c.id == commentId);
-    await _writeList(_commentsKey, all.map((e) => e.toJson()).toList());
+    // Replies go with the comment they answer, as they do on the server.
+    final Set<String> gone = <String>{commentId};
+    int before;
+    do {
+      before = gone.length;
+      gone.addAll(
+        all
+            .where((CommunityCommentEntity c) => gone.contains(c.parentId))
+            .map((CommunityCommentEntity c) => c.id),
+      );
+    } while (gone.length > before);
+    all.removeWhere((CommunityCommentEntity c) => gone.contains(c.id));
+    await _writeList(commentsKey, all.map((e) => e.toJson()).toList());
 
     final int countForPost = all
         .where((CommunityCommentEntity c) => c.postId == postId)
@@ -612,24 +794,44 @@ class LocalCommunityRepository implements CommunityRepository {
     await _updatePostCommentCount(postId, countForPost);
   }
 
+  @override
+  Future<void> voteOnComment(String commentId, int vote) async {
+    final List<CommunityCommentEntity> all = _readList(
+      commentsKey,
+      CommunityCommentEntity.fromJson,
+    );
+    final int idx = all.indexWhere((c) => c.id == commentId);
+    if (idx < 0) {
+      return;
+    }
+    final Map<String, int> votes = Map<String, int>.of(all[idx].votes);
+    if (vote == 0) {
+      votes.remove(activeUserId);
+    } else {
+      votes[activeUserId] = vote.sign;
+    }
+    all[idx] = all[idx].copyWith(votes: votes);
+    await _writeList(commentsKey, all.map((e) => e.toJson()).toList());
+  }
+
   Future<void> _updatePostCommentCount(String postId, int count) async {
     final List<CommunityPostEntity> posts = await fetchPosts();
     final int idx = posts.indexWhere((p) => p.id == postId);
     if (idx >= 0) {
       posts[idx] = posts[idx].copyWith(commentCount: count);
-      await _writeList(_postsKey, posts.map((e) => e.toJson()).toList());
+      await _writeList(postsKey, posts.map((e) => e.toJson()).toList());
     }
   }
 
   @override
   Future<List<ConversationEntity>> fetchConversations() async {
     final List<ConversationEntity> list = _readList(
-      _convKey,
+      conversationsKey,
       ConversationEntity.fromJson,
     );
     list.sort(
       (ConversationEntity a, ConversationEntity b) =>
-          b.updatedAt.compareTo(a.updatedAt),
+          b.activityAt.compareTo(a.activityAt),
     );
     return list;
   }
@@ -718,7 +920,7 @@ class LocalCommunityRepository implements CommunityRepository {
                 clearParticipantTwoDepartment: activeUserRole.isTeacher,
               );
         existing[i] = updated;
-        await _writeList(_convKey, existing.map((e) => e.toJson()).toList());
+        await _writeList(conversationsKey, existing.map((e) => e.toJson()).toList());
         return updated;
       }
     }
@@ -744,13 +946,13 @@ class LocalCommunityRepository implements CommunityRepository {
       updatedAt: DateTime.now(),
     );
     existing.insert(0, created);
-    await _writeList(_convKey, existing.map((e) => e.toJson()).toList());
+    await _writeList(conversationsKey, existing.map((e) => e.toJson()).toList());
     return created;
   }
 
   Future<void> _upsertLocalDirectoryMember(CampusDirectoryMember member) async {
     final List<CampusDirectoryMember> custom = _readList(
-      _directoryKey,
+      directoryKey,
       CampusDirectoryMember.fromJson,
     );
     final int idx = custom.indexWhere(
@@ -761,13 +963,13 @@ class LocalCommunityRepository implements CommunityRepository {
     } else {
       custom.insert(0, member);
     }
-    await _writeList(_directoryKey, custom.map((e) => e.toJson()).toList());
+    await _writeList(directoryKey, custom.map((e) => e.toJson()).toList());
   }
 
   @override
   Future<List<ChatMessageEntity>> fetchMessages(String conversationId) async {
     final List<ChatMessageEntity> all = _readList(
-      _messagesKey,
+      messagesKey,
       ChatMessageEntity.fromJson,
     );
     return all
@@ -783,14 +985,12 @@ class LocalCommunityRepository implements CommunityRepository {
   Future<ChatMessageEntity> sendMessage({
     required String conversationId,
     required String body,
+    String? replyToId,
+    String? imageUrl,
+    String? sharedPostId,
   }) async {
-    final String trimmed = body.trim();
-    if (trimmed.isEmpty) {
-      throw const AppException(
-        code: 'empty_message',
-        message: 'Message cannot be empty.',
-      );
-    }
+    _checkMessage(body, imageUrl: imageUrl, sharedPostId: sharedPostId);
+    final DateTime now = DateTime.now();
     final ChatMessageEntity msg = ChatMessageEntity(
       id: _uuid.v4(),
       conversationId: conversationId,
@@ -799,15 +999,18 @@ class LocalCommunityRepository implements CommunityRepository {
       senderRole: activeUserRole,
       senderStudentId: activeUserRole.isStudent ? activeUserStudentId : null,
       senderDepartment: activeUserRole.isStudent ? activeUserDepartment : null,
-      body: trimmed,
-      createdAt: DateTime.now(),
+      body: body.trim(),
+      replyToId: replyToId,
+      imageUrl: imageUrl,
+      sharedPostId: sharedPostId,
+      createdAt: now,
     );
     final List<ChatMessageEntity> all = _readList(
-      _messagesKey,
+      messagesKey,
       ChatMessageEntity.fromJson,
     );
     all.add(msg);
-    await _writeList(_messagesKey, all.map((e) => e.toJson()).toList());
+    await _writeList(messagesKey, all.map((e) => e.toJson()).toList());
 
     final List<ConversationEntity> convs = await fetchConversations();
     final int idx = convs.indexWhere((c) => c.id == conversationId);
@@ -826,8 +1029,6 @@ class LocalCommunityRepository implements CommunityRepository {
                   ? activeUserDepartment
                   : null,
               clearParticipantOneDepartment: activeUserRole.isTeacher,
-              lastMessagePreview: trimmed,
-              updatedAt: DateTime.now(),
             )
           : current.copyWith(
               participantTwoName: activeUserName,
@@ -840,13 +1041,91 @@ class LocalCommunityRepository implements CommunityRepository {
                   ? activeUserDepartment
                   : null,
               clearParticipantTwoDepartment: activeUserRole.isTeacher,
-              lastMessagePreview: trimmed,
-              updatedAt: DateTime.now(),
             );
-      await _writeList(_convKey, convs.map((e) => e.toJson()).toList());
+      convs[idx] = convs[idx].copyWith(
+        lastMessagePreview: msg.preview,
+        lastMessageAt: now,
+        lastMessageSenderId: activeUserId,
+        lastRead: <String, DateTime>{...current.lastRead, activeUserId: now},
+        updatedAt: now,
+      );
+      await _writeList(conversationsKey, convs.map((e) => e.toJson()).toList());
     }
     return msg;
   }
+
+  Future<void> _updateMessage(
+    String messageId,
+    ChatMessageEntity Function(ChatMessageEntity message) change,
+  ) async {
+    final List<ChatMessageEntity> all = _readList(
+      messagesKey,
+      ChatMessageEntity.fromJson,
+    );
+    final int idx = all.indexWhere((ChatMessageEntity m) => m.id == messageId);
+    if (idx < 0 || all[idx].isDeleted) {
+      return;
+    }
+    all[idx] = change(all[idx]);
+    await _writeList(messagesKey, all.map((e) => e.toJson()).toList());
+
+    // The inbox must not keep showing text that was edited or deleted.
+    final String conversationId = all[idx].conversationId;
+    final ChatMessageEntity latest = (await fetchMessages(conversationId)).last;
+    final List<ConversationEntity> convs = await fetchConversations();
+    await _writeList(conversationsKey, <Map<String, dynamic>>[
+      for (final ConversationEntity c in convs)
+        (c.id == conversationId
+                ? c.copyWith(lastMessagePreview: latest.preview)
+                : c)
+            .toJson(),
+    ]);
+  }
+
+  @override
+  Future<void> editMessage(String messageId, String body) async {
+    _checkMessage(body);
+    await _updateMessage(
+      messageId,
+      (ChatMessageEntity m) => m.senderId == activeUserId
+          ? m.copyWith(body: body.trim(), editedAt: DateTime.now())
+          : m,
+    );
+  }
+
+  @override
+  Future<void> deleteMessage(String messageId) => _updateMessage(
+    messageId,
+    (ChatMessageEntity m) =>
+        m.senderId == activeUserId ? m.asDeleted(DateTime.now()) : m,
+  );
+
+  @override
+  Future<void> reactToMessage(String messageId, String? emoji) =>
+      _updateMessage(
+        messageId,
+        (ChatMessageEntity m) => m.withReaction(activeUserId, emoji),
+      );
+
+  @override
+  Future<void> markConversationRead(String conversationId) async {
+    final List<ConversationEntity> convs = await fetchConversations();
+    final int idx = convs.indexWhere((c) => c.id == conversationId);
+    if (idx < 0) {
+      return;
+    }
+    convs[idx] = convs[idx].copyWith(
+      lastRead: <String, DateTime>{
+        ...convs[idx].lastRead,
+        activeUserId: DateTime.now(),
+      },
+    );
+    await _writeList(conversationsKey, convs.map((e) => e.toJson()).toList());
+  }
+
+  /// Nothing else can change the data on this device.
+  @override
+  Stream<void> watchMessages() => const Stream<void>.empty();
 
   @override
   Future<List<BlockedUserEntry>> fetchBlockedUsers() async {
@@ -896,21 +1175,8 @@ class LocalCommunityRepository implements CommunityRepository {
   List<T> _readList<T>(
     String key,
     T Function(Map<String, dynamic> map) parser,
-  ) {
-    final String? raw = _prefs.getString(key);
-    if (raw == null || raw.isEmpty) {
-      return <T>[];
-    }
-    final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
-    return decoded
-        .map((dynamic item) => parser(item as Map<String, dynamic>))
-        .toList();
-  }
+  ) => LocalJsonStore(_prefs).read(key, parser);
 
-  Future<void> _writeList(
-    String key,
-    List<Map<String, dynamic>> items,
-  ) async {
-    await _prefs.setString(key, jsonEncode(items));
-  }
+  Future<void> _writeList(String key, List<Map<String, dynamic>> items) =>
+      LocalJsonStore(_prefs).write(key, items);
 }

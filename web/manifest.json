@@ -1,12 +1,11 @@
 {
-    "name": "unisphere",
-    "short_name": "unisphere",
+    "name": "UniSphere",
+    "short_name": "UniSphere",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F3F5FA",
+    "theme_color": "#2A3FE5",
     "description": "UniSphere - Everything a student needs, in one place.",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:unisphere/app/frame/app_frame.dart';
+import 'package:unisphere/app/theme/app_colors.dart';
+import 'package:unisphere/app/theme/app_typography.dart';
 import 'package:unisphere/core/utils/responsive_layout.dart';
 
-/// Persistent five-section bottom navigation shell for UniSphere:
+/// Phone bottom navigation shell. On tablets and desktops the rail or sidebar
+/// in `AppFrame` takes over and this renders only the active branch.
+///
 /// 1. Home
 /// 2. Study
 /// 3. Academic
@@ -29,6 +34,10 @@ class NavigationShellScaffold extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
 
+    if (AppFrameScope.hasSideNavigationOf(context)) {
+      return navigationShell;
+    }
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: LayoutBuilder(
@@ -50,10 +59,13 @@ class NavigationShellScaffold extends StatelessWidget {
                 ) {
                   final bool selected = states.contains(WidgetState.selected);
                   return TextStyle(
+                    fontFamily: AppTypography.textFamily,
                     fontSize: labelFontSize,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     overflow: TextOverflow.ellipsis,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    color: selected
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
                   );
                 }),
                 iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((
@@ -62,7 +74,9 @@ class NavigationShellScaffold extends StatelessWidget {
                   final bool selected = states.contains(WidgetState.selected);
                   return IconThemeData(
                     size: iconSize,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    color: selected
+                        ? AppColors.onMarker
+                        : scheme.onSurfaceVariant,
                   );
                 }),
               );
